@@ -4,12 +4,12 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as T from './tex.js';
 import { makeStandee, cast } from './standee.js';
 import { pips, RES } from './engine.js';
-import { buildTerrain, makePieces, ROB, BLOT_MS } from './terrain.js';
+import { buildTerrain, makePieces, landReady, ROB, BLOT_MS } from './terrain.js';
 import { clock } from './clock.js';
 import { inked } from './ink.js';
 import { makeBackdrop } from './backdrop.js';
-import { makeBleed, BLEED_MS } from './bleed.js';
-import { makeBandit } from './bandit.js';
+import { makeRoads, BLEED_MS } from './bleed.js';
+import { makeBandit, banditReady } from './bandit.js';
 
 const LOW = 1.1, HIGH = 1.33;
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying float vFogDepth;varying float vHigh;\n#endif';
@@ -125,14 +125,14 @@ export function createScene(host) {
   const models = {}, loadModel = (name) => new GLTFLoader().loadAsync(`assets/${name}.glb`).then(({ scene: m }) => { m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.map.anisotropy = 8; o.material.emissive.set('#ffffff'); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = 0.1; } }); return m; }).catch((e) => { console.error(`${name} 모델을 못 불러왔다`, e); return new THREE.Group(); });
   const propsReady = Promise.all(['port'].map((n) => (models[n] = loadModel(n))));
   const put = (name, k, parent) => { const o = new THREE.Group(); o.scale.setScalar(k); parent.add(o); models[name].then((m) => o.add(m.clone())); return o; };
-  function makeHorde() { // 약탈대: 삿갓 쓴 말 하나
-    const g = new THREE.Group(); g.pivot = makeBandit(); g.pivot.scale.setScalar(0.11); g.add(g.pivot);
+  function makeHorde() { // 약탈대: 종이로 세운 도적 하나
+    const g = new THREE.Group(); g.pivot = makeBandit(); g.pivot.scale.setScalar(0.086); g.add(g.pivot);
     g.traverse((o) => { if (o.isMesh) o.renderOrder = 3; }); return g; // 시든 막보다 나중에 그려 색을 잃지 않는다
   }
   const robPos = (h) => hpos(h).add(G.hexes[h].res < 0 ? V3(0, 0.008, 0.01) : V3(ROB[0], 0.009, ROB[1]));
   const PH = TY + 0.012, PR = 0.825; // 받침판 윗면과 반지름
   function setBoard(g) {
-    G = g; pieces.clear(); marks.clear(); cityAt = {}; board.clear();
+    faceP = 0; G = g; pieces.clear(); marks.clear(); cityAt = {}; board.clear();
     const post = std({ color: '#2a1a12' }), rope = new THREE.MeshBasicMaterial({ color: '#5d4c31' });
     ({ signs, blot } = buildTerrain({ g, S, BY, TY, hpos, std, bake, add: (o) => board.add(o) })); blot.stay(g.robber); // 약탈대가 선 칸에는 붉은 먹 자국이 남는다
     const rg = new THREE.RingGeometry(S * 0.74, S * 0.87, 6, 1, Math.PI / 6), dg0 = new THREE.CircleGeometry(S * 0.88, 6, Math.PI / 6);
@@ -163,9 +163,9 @@ export function createScene(host) {
   const ease = (k) => 1 - (1 - k) ** 3;
   function drop(o, y) { return tween(260, (k) => { o.position.y = y + (1 - k * k) * 0.22; }); }
   function addMini(kind, p, pos, ry, fast) { const o = mini[kind](p); o.position.copy(pos); o.rotation.y = ry; pieces.add(o); return [o, fast ? null : drop(o, BY)]; }
-  const bleed = makeBleed(S), inkRoad = (p, e) => bleed(addMini('road', p, epos(e), eang(e), true)[0], e + 1);
-  function addRoad(p, e, fast) { if (fast) { addMini('road', p, epos(e), eang(e), true); return null; } const b = inkRoad(p, e); tween(BLEED_MS, b.step).then(b.end); return wait(260); }
-  { const warm = [mini.road(0), mini.road(0)]; for (const o of warm) { o.position.set(0, TY - 0.04, BZ); o.traverse((q) => { q.frustumCulled = false; q.castShadow = false; }); scene.add(o); } const b = bleed(warm[0]); b.set(0.5); tween(400, () => {}).then(() => { b.end(); warm.forEach((o) => o.removeFromParent()); }); }
+  const strokes = makeRoads(S), layRoad = (p, e) => { const o = strokes(p, e + 1); o.position.copy(epos(e)); o.rotation.y = eang(e); pieces.add(o); return o; }, inkRoad = (p, e) => { const o = layRoad(p, e); o.bleed(0); return { set: o.bleed }; };
+  function addRoad(p, e, fast) { if (fast) { layRoad(p, e); return null; } tween(BLEED_MS, inkRoad(p, e).set); return wait(260); }
+  { const o = strokes(0); o.position.set(0, TY - 0.04, BZ); o.children[0].frustumCulled = false; scene.add(o); tween(400, () => {}).then(() => o.removeFromParent()); }
   function addSett(p, v, fast) { const [o, d] = addMini('sett', p, vpos(v), 0, fast); cityAt[v] = o; lightPorts(); return d; }
   function addCity(p, v, fast) { pieces.remove(cityAt[v]); return addMini('city', p, vpos(v), 0, fast)[1]; }
   let robbing = false;
@@ -225,7 +225,7 @@ export function createScene(host) {
     hover = h; if (!h) return;
     const { vis, kind, id } = h.userData; vis.material = markOn;
     if (!mini[kind]) return;
-    if (!ghost[kind]) { ghost[kind] = mini[kind](0); ghost[kind].traverse((o) => { if (o.isMesh) { o.material = ghostM; o.castShadow = false; } }); }
+    if (!ghost[kind]) { ghost[kind] = kind === 'road' ? strokes(0, 3, 0.6) : mini[kind](0); if (kind !== 'road') ghost[kind].traverse((o) => { if (o.isMesh) { o.material = ghostM; o.castShadow = false; } }); }
     ghostNow = ghost[kind]; ghostNow.position.copy(kind === 'road' ? epos(id) : vpos(id)); ghostNow.position.y += 0.002; ghostNow.rotation.y = kind === 'road' ? eang(id) : 0; scene.add(ghostNow);
   }
   function showSpots(kind, ids, cb) { showSets(kind ? [{ kind, ids }] : [], cb); }
@@ -297,6 +297,11 @@ export function createScene(host) {
     if (a > 30 && load.q > load.min) { load.q = Math.max(load.min, load.q - 0.17); load.calm = 0; resize(); }
     else if (a < 18 && load.q < 1 && load.tries < 2 && ++load.calm > 6) { load.q = 1; load.calm = 0; load.tries++; resize(); }
   }
+  let faceP = 0, yaw = 0; const TURN = Math.PI / 4;
+  function turned(P, T, a) {
+    const k = Math.abs(a) / TURN, side = Math.sign(a), o = tall ? -0.15 : -0.2, D = 1 - (tall ? 0.12 : 0.34) * k, x = P.x * D, z = (P.z - o) * D, c = Math.cos(a), s = Math.sin(a);
+    return [V3(x * c + z * s, P.y - (tall ? 0 : 0.06) * k, o - x * s + z * c), T.clone().lerp(tall ? V3(-side * 0.95, 1.08, -0.42) : V3(-side * 1.1, 1.28, -0.66), k)];
+  }
   function fitLean() {
     const W = innerWidth, H = innerHeight, at = (q) => { const e = document.querySelector(q), r = e && !e.hidden && e.getBoundingClientRect(); return r && r.height ? r : null; }, z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1;
     const tall = document.body.classList.contains('tall'), hand = at('#hand'), bot = H - (hand ? hand.top : H - 104 * z) + 12 * z;
@@ -333,8 +338,11 @@ export function createScene(host) {
     const mx = Math.abs(mouse.x) > 1 ? 0 : mouse.x, my = Math.abs(mouse.y) > 1 ? 0 : mouse.y;
     { const L = POSE.lean.p, q = THREE.MathUtils.smoothstep(cp.distanceTo(L) / POSE.sit.p.distanceTo(L), 0.3, 0.85), v = q > 0.995 ? 1 : q; for (let i = 1; i < 4; i++) actors[i].fade(v); } // 근접 시점에서는 인물이 카메라 거리에 맞춰 사라지고, 물러나면 다시 나타난다
     if (!tall) { eye.position.copy(cp); eye.lookAt(ct); eye.updateMatrix(); crowd.matrix.multiplyMatrices(eye.matrix, seatInv); crowd.matrixWorldNeedsUpdate = true; }
-    cam.position.set(cp.x + (lean ? 0 : mx * 0.03), cp.y + Math.sin(t * 1.1) * 0.003, cp.z);
-    cam.lookAt(ct.x + mx * (lean ? 0 : 0.1), ct.y + my * (lean ? 0 : 0.05), ct.z);
+    { const to = lean ? 0 : faceP === 1 ? TURN : faceP === 3 ? -TURN : 0, d = to - yaw; yaw = Math.abs(d) < 1e-3 ? to : yaw + d * (1 - Math.exp(-dt * 5.2 * clock.speed ** 0.5)); }
+    const [vp, vt] = yaw ? turned(cp, ct, yaw) : [cp, ct], half = Math.abs(yaw) > TURN * 0.35; for (let i = 1; i < 4; i++) actors[i].turnTo(yaw, half && i === (yaw > 0 ? 1 : 3)); backdrop.turn(yaw / TURN); if (stalker) stalker.rotation.y = yaw;
+    if (!tall) { const k = Math.abs(yaw) / TURN, W = SEAT[2].wide.at; actors[2].g.position.set(Math.sign(yaw) * 0.42 * k, W[1] - 0.26 * k, W[2] - 0.62 * k); } // 가운데 사람은 물러나 거래 상대를 가리지 않는다
+    cam.position.set(vp.x + (lean ? 0 : mx * 0.03), vp.y + Math.sin(t * 1.1) * 0.003, vp.z);
+    cam.lookAt(vt.x + mx * (lean ? 0 : 0.1), vt.y + my * (lean ? 0 : 0.05), vt.z);
     scare = Math.max(0, scare - dt * 0.45);
     const dread = Math.sin(scare * Math.PI); // 불은 깜빡이지 않는다. 감염자 무리가 움직일 때 붉은 빛만 천천히 번졌다 빠진다
     lamp.intensity = 8;
@@ -362,12 +370,12 @@ export function createScene(host) {
   renderer.setAnimationLoop(frame);
 
   const api = window.__scene = {
-    frame, 
+    frame, face(p) { faceP = p; }, // 거래 상대를 돌아본다. 가운데(2)나 0이면 원래 시점
     who, recast, setBoard, addRoad, inkRoad, addSett, addCity, moveRobber, roll, glowTiles, showSpots, showSets, clearSpots, moveSpot, pickSpot, get picking() { return hits.length > 0; }, get hovering() { return !!hover; }, nudge: () => { nudged = 1; }, robberMode: (v) => { robbing = v; }, wait, actors,
     act(p, what, cb) { const A = actors[p]; if (what === 'think') return A.think(); if (what === 'decide') return A.decide(cb); if (what === 'idle') return A.state() === 'idle' ? undefined : A.rest(); return A[what]?.(); },
-    mood: (p, s) => actors[p]?.mood(s), pose: (p, s) => actors[p]?.set(s), ready: Promise.all([backdrop.ready, diceReady, propsReady, ...actors.map((a) => a?.ready)]),
+    mood: (p, s) => actors[p]?.mood(s), pose: (p, s) => actors[p]?.set(s), ready: Promise.all([backdrop.ready, diceReady, propsReady, landReady, banditReady, ...actors.map((a) => a?.ready)]),
     look() {}, // 종이 말은 고개를 돌리지 않는다
-    setLean: (v) => { lean = v; if (v) fitLean(); document.body.classList.toggle('lean', v); }, get lean() { return lean; }, refit: fitLean, settle() { const P = lean ? POSE.lean : POSE.sit; cp.copy(P.p); ct.copy(P.t); cam.fov = P.fov; cam.updateProjectionMatrix(); post.uniforms.dusk.value = lean ? 0 : 1; }, // 갈무리용: 시점 이동을 건너뛴다
+    setLean: (v) => { lean = v; if (v) fitLean(); document.body.classList.toggle('lean', v); }, get lean() { return lean; }, refit: fitLean, settle() { const P = lean ? POSE.lean : POSE.sit; cp.copy(P.p); ct.copy(P.t); cam.fov = P.fov; cam.updateProjectionMatrix(); post.uniforms.dusk.value = lean ? 0 : 1; yaw = lean ? 0 : faceP === 1 ? TURN : faceP === 3 ? -TURN : 0; }, // 갈무리용: 시점 이동을 건너뛴다
    
     setTurn: (p) => { turnP = p; actors.forEach((a, i) => a?.focus(p > 0 ? (i === p ? 1 : 0.55) : 0.85)); }, scare: () => { scare = 1; },
     get camAt() { return cp.toArray(); }, // 확인용: 지금 카메라 위치

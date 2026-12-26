@@ -99,7 +99,7 @@ async function humanTurn() {
     } else if (ev.k === 'trade') {
       mode = ''; st.mode = 'trade'; st.phase = 'locked'; ui.render(); scene.clearSpots(); scene.setLean(false); [1, 2, 3].forEach((i) => setTimeout(() => scene.act(i, 'think'), i * 130)); scene.look((i) => gazeTo(i, 0));
       const t = await ui.trade((p, give, get) => AI.accepts(g, p, 0, give, get));
-      if (!t || t.to < 0) [1, 2, 3].forEach((i) => scene.act(i, 'idle')); else { [1, 2, 3].forEach((i) => i !== t.to && scene.act(i, 'idle')); await scene.act(t.to, 'decide', (how) => (how === 'slam' ? sfx.slam() : sfx.card())); setTimeout(() => scene.act(t.to, 'idle'), 700); }
+      if (!t || t.to < 0) [1, 2, 3].forEach((i) => scene.act(i, 'idle')); else { [1, 2, 3].forEach((i) => i !== t.to && scene.act(i, 'idle')); scene.face(t.to); if (t.to !== 2) await scene.wait(520); await scene.act(t.to, 'decide', (how) => (how === 'slam' ? sfx.slam() : sfx.card())); setTimeout(() => { scene.act(t.to, 'idle'); scene.face(0); }, 1100 / clock.speed); }
       if (t) { if (t.to < 0) E.bankTrade(g, 0, t.give, t.get); else E.swap(g, 0, t.to, t.give, t.get); moved(0, swing(t.get, t.give), 1500, t.to); sfx.card(); }
     } else if (ev.k === 'play') {
       mode = ''; st.phase = 'locked'; E.useDev(g, 0, ev.t); ui.render();
@@ -140,7 +140,8 @@ async function aiTurn(p, human = 0) {
     if (x.type === 'swap') { E.swap(g, p, x.to, x.give, x.get); sfx.card(); moved(p, swing(x.get, x.give), 1200, x.to); await wait(900); }
     if (x.type === 'ask') {
       scene.act(p, 'offer'); scene.look((i) => gazeTo(i, 0));
-      if (await ui.offer(p, x.give, x.get)) { E.swap(g, p, 0, x.give, x.get); moved(0, swing(x.give, x.get), 1300, p); sfx.card(); }
+      scene.face(p); const yes = await ui.offer(p, x.give, x.get); setTimeout(() => scene.face(0), 500 / clock.speed);
+      if (yes) { E.swap(g, p, 0, x.give, x.get); moved(0, swing(x.give, x.get), 1300, p); sfx.card(); }
       scene.actors[p].drop(); scene.act(p, 'think');
     }
     ui.render(); await wait(110);

@@ -1,50 +1,27 @@
 import * as THREE from 'three';
-import { NOISE } from './ink.js';
-
-export const BLEED_MS = 550;
-const HALF = [0.38, 0.1]; // 길의 반길이와 반너비(타일 반지름 1 기준)
-const easeOut = (k) => 1 - (1 - k) ** 2;
-
-const FRONT = `${NOISE}
-uniform float uProgress,uSeed;varying vec3 vRoad;
-float front(){vec2 p=vRoad.xz;float d=length(vec2(p.x/${HALF[0]},p.y/${HALF[1]}*.4));
-  float n=(fb(p*vec2(9.,13.)+uSeed)-.48)*.62+(fb(p*34.+uSeed*1.7)-.48)*.2;
-  return mix(-.25,1.95,uProgress)-d-n;}`;
-const VARY = (S) => ['#include <begin_vertex>', `#include <begin_vertex>\nvRoad=position/${S.toFixed(5)};`];
-
-function soaked(src, S, u) {
-  const m = src.clone(); m.transparent = true;
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoad;').replace(...VARY(S));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRONT}`).replace('#include <fog_fragment>', `#include <fog_fragment>
-      {float v=front(),soft=mix(.16,.035,smoothstep(.1,.6,uProgress)),a=smoothstep(0.,soft,v)*smoothstep(0.,.05,uProgress);if(a<.01)discard;
-      float wet=1.-smoothstep(.09,.2+soft,v),damp=1.-smoothstep(.15,.45,v);
-      gl_FragColor.rgb*=mix(vec3(1.),vec3(.13,.1,.08),wet)*mix(1.,.7,damp); // 젖은 가장자리는 짙고 조금 따뜻하다
-      gl_FragColor.a*=a;}`);
-  };
-  m.customProgramCacheKey = () => 'soaked'; return m;
-}
-
-const stainMat = (u) => new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-  vertexShader: 'varying vec3 vRoad;void main(){vRoad=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `${FRONT}void main(){vec2 q=abs(vRoad.xz)-vec2(${HALF[0]},${HALF[1]});float o=length(max(q,0.)),r=.08+.26*fb(vRoad.xz*vec2(15.,19.)+uSeed*2.3);
-    float a=(1.-smoothstep(r*.15,r,o))*smoothstep(0.,.35,front()+.5)*smoothstep(0.,.12,uProgress)*(1.-smoothstep(.6,1.,uProgress))*.8;gl_FragColor=vec4(.018,.012,.008,a);}` });
-
-export function makeBleed(S) {
-  const pool = [], stainGeo = new THREE.PlaneGeometry(1.24, 0.66, 1, 1).rotateX(-Math.PI / 2);
-  const take = (road) => { // 쓰고 난 재질은 버리지 않고 돌려쓴다. 놓을 때마다 셰이더를 다시 만들지 않게
-    const parts = road.children.filter((o) => o.isMesh), key = parts.map((o) => o.material.uuid).join(); let k = pool.find((q) => !q.busy && q.key === key);
-    if (!k) { const u = { uProgress: { value: 0 }, uSeed: { value: 0 } }; k = { key, u, mats: parts.map((o) => soaked(o.material, S, u)), stain: new THREE.Mesh(stainGeo, stainMat(u)) }; k.stain.scale.setScalar(S); k.stain.position.y = 0.0135; /* 타일 그림 바로 위 */ pool.push(k); }
-    k.busy = true; return [k, parts];
-  };
-  return function bleed(road, seed = 0) {
-    const [k, parts] = take(road), own = parts.map((o) => [o.material, o.renderOrder, o.castShadow]);
-    k.u.uSeed.value = (seed * 7.31) % 50; road.add(k.stain); k.stain.renderOrder = 0.1;
-    const h = (o) => { o.geometry.computeBoundingBox(); return o.geometry.boundingBox.max.y; }, rank = [...parts].sort((a, b) => h(a) - h(b));
-    parts.forEach((o, i) => { o.material = k.mats[i]; o.renderOrder = 0.2 + rank.indexOf(o) * 0.1; });
-    const set = (p) => { k.u.uProgress.value = p; const w = 1 + 0.08 * (1 - THREE.MathUtils.smoothstep(p, 0.2, 0.7)); road.scale.set(w, 1, w); parts.forEach((o, i) => { o.castShadow = p > 0.6 && own[i][2]; }); };
-    set(0);
-    return { set, step: (t) => set(easeOut(t)), end() { set(1); parts.forEach((o, i) => { [o.material, o.renderOrder, o.castShadow] = own[i]; }); road.scale.setScalar(1); k.stain.removeFromParent(); k.busy = false; } };
+import { NOISE, LAMP } from './ink.js';
+export const BLEED_MS = 800;
+const COL = ['#f4ecd6', '#1c4f8c', '#c47400', '#b3261a'].map((c) => new THREE.Color(c).convertLinearToSRGB()); // 나, 왼쪽, 가운데, 오른쪽 자리. 셰이더에는 화면에 보이는 값 그대로 넣는다
+const VERT = 'varying vec3 l,w;void main(){l=position;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}';
+const FRAG = `uniform float t,d,pale,o;uniform vec3 c;varying vec3 l,w;${NOISE}${LAMP}
+    void main(){vec2 p=l.xz;float e=1.-pow(1.-t,2.2);vec2 z=p*vec2(3.2,4.6)+d;vec2 k=vec2(fb(z+vec2(0.,t*.5)),fb(z+vec2(5.2,1.3-t*.5)))-.48;
+      vec2 u=p+k*vec2(.10,.035+.10*(1.-smoothstep(.3,1.,t)));float curl=fb(u*vec2(7.,11.)+k*5.+d);
+      float reach=mix(.03,.50,e)+(curl-.48)*.22,wide=mix(.02,.088,smoothstep(0.,.75,e))+(fb(vec2(u.x*4.+d,2.))-.48)*.03+(curl-.48)*.02;
+      wide*=mix(1.,.72,smoothstep(.2,.46,abs(u.x))); // 양 끝에서 가늘어지는 획
+      float sx=reach-abs(u.x),sy=wide-abs(u.y),wet=1.-smoothstep(.5,1.,t);
+      float body=smoothstep(-.015,.03+.05*wet,sx)*smoothstep(-.012,.018+.03*wet,sy);
+      float halo=smoothstep(-.12,.02,sx)*smoothstep(-.10,.015,sy); // 종이로 스민 물기
+      float brush=smoothstep(.30,.62,vn(vec2(p.x*5.+d,p.y*70.)))*smoothstep(.22,.46,abs(p.x)); // 획 끝의 갈필
+      float pool=smoothstep(.05,.0,min(sx,sy))*body;
+      float a=body*(.90+.10*curl)*(1.-.45*brush);float hair=vn(vec2(p.x*3.+d,p.y*95.))*.6+vn(vec2(p.x*9.+d,p.y*48.))*.4;vec3 C=c*(.72+.42*smoothstep(.2,.8,hair))*mix(1.,.86+.3*curl,.5)*(1.-.34*pool);
+      vec3 H=mix(c*.42,vec3(.09,.075,.06),pale);float ha=halo*(mix(.62,.66,pale)+.25*wet)*(.55+.6*fb(p*9.+d));
+      float A=a+ha*(1.-a);C=(C*a+H*ha*(1.-a))/max(A,.001);if(A<.01)discard;
+      gl_FragColor=vec4(dull(pow(C*lamp(w)*1.05,vec3(1.45)))*.95,A*o);}`;
+export function makeRoads(S) {
+  const geo = new THREE.PlaneGeometry(1.3, 0.6).rotateX(-Math.PI / 2);
+  return function road(p, seed = 0, o = 1) { // 돌려준 것의 bleed(0~1)로 번짐을 움직인다. 처음에는 다 번진 모습이다
+    const t = { value: 1 }, q = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t, d: { value: (seed * 7.31) % 50 }, c: { value: COL[p] }, pale: { value: p ? 0 : 1 }, o: { value: o } }, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: VERT, fragmentShader: FRAG }));
+    q.position.y = 0.006 / S; q.renderOrder = 0.95; // 칸 그림(0.1) 위, 말 아래
+    const g = new THREE.Group(); g.add(q); g.scale.setScalar(S); g.bleed = (v) => { t.value = v; }; return g;
   };
 }
