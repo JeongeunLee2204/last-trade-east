@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as T from './tex.js';
 import { makeStandee, cast } from './standee.js';
 import { pips, RES } from './engine.js';
-import { buildTerrain, makePieces, ROB } from './terrain.js';
+import { buildTerrain, makePieces, ROB, BLOT_MS } from './terrain.js';
 import { clock } from './clock.js';
 import { inked } from './ink.js';
 import { makeBackdrop } from './backdrop.js';
@@ -103,8 +103,8 @@ export function createScene(host) {
     { face: 1, wide: { at: [0, -0.46, -1.15], k: 1.2 }, tall: { at: [0, -0.46, -0.95], k: 1.0, tilt: -0.2 } },
     { face: -1, wide: { at: [1.83, -1.2, -0.85], k: 1.47 }, tall: { at: [1.21, -0.7, -0.45], k: 1.4, tilt: 0, turn: 0, reach: [0.44, 0.09] } }];
   for (const o of table.children) o.renderOrder = -20; // 탁자를 보드판(0)보다 먼저 그린다. 세로 화면의 팔(-10)이 그 사이에 들어간다
-  const who = cast();
-  const sit = (q, i) => q && makeStandee(who[i], scene, q, (t) => renderer.initTexture(t)), actors = SEAT.map(sit);
+  const who = cast(), crowd = new THREE.Group(); scene.add(crowd); // crowd: 가로 화면에서 시점이 움직일 때 세 사람을 카메라와 함께 옮긴다. 종이가 비스듬히 찍혀 늘어나지 않는다
+  const sit = (q, i) => q && makeStandee(who[i], crowd, q, (t) => renderer.initTexture(t)), actors = SEAT.map(sit);
   async function recast() { const old = actors.slice(1); who.splice(0, 4, ...cast()); const fresh = SEAT.map(sit); fresh.forEach((a) => { if (a) a.g.visible = false; }); await Promise.all(fresh.map((a) => a?.ready)); old.forEach((a) => a.leave()); fresh.forEach((a) => { if (a) a.g.visible = true; }); actors.splice(0, 4, ...fresh); resize(); } // 새 상대 셋으로 바꿔 앉힌다
   const shadeOf = (w, h, a) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;void main(){float e=smoothstep(0.,.16,u.x)*smoothstep(1.,.84,u.x),k=1.-u.y;gl_FragColor=vec4(.006,.005,.004,k*k*e*${a});}` })); table.add(m); return m; };
   const under = (m) => { m.material.transparent = false; m.renderOrder = -15; }; // 탁자(-20)와 양옆 팔(-10) 사이에 그린다. 그래야 그림자 끝선이 손 위에 비치지 않는다
@@ -117,7 +117,7 @@ export function createScene(host) {
   const board = new THREE.Group(); scene.add(board);
   const pieces = new THREE.Group(); scene.add(pieces);
   const marks = new THREE.Group(); scene.add(marks);
-  let G = null, stalker = null, cityAt = {};
+  let G = null, stalker = null, cityAt = {}, blot = null;
   const vpos = (v) => V3(G.verts[v].x * S, BY, G.verts[v].z * S + BZ);
   const hpos = (h) => V3(G.hexes[h].x * S, BY, G.hexes[h].z * S + BZ);
   const epos = (e) => vpos(G.edges[e].a).add(vpos(G.edges[e].b)).multiplyScalar(0.5);
@@ -130,18 +130,14 @@ export function createScene(host) {
     g.traverse((o) => { if (o.isMesh) o.renderOrder = 3; }); return g; // 시든 막보다 나중에 그려 색을 잃지 않는다
   }
   const robPos = (h) => hpos(h).add(G.hexes[h].res < 0 ? V3(0, 0.008, 0.01) : V3(ROB[0], 0.009, ROB[1]));
-  let ring = null;
   const PH = TY + 0.012, PR = 0.825; // 받침판 윗면과 반지름
   function setBoard(g) {
     G = g; pieces.clear(); marks.clear(); cityAt = {}; board.clear();
     const post = std({ color: '#2a1a12' }), rope = new THREE.MeshBasicMaterial({ color: '#5d4c31' });
-    signs = buildTerrain({ g, S, BY, TY, hpos, std, bake, add: (o) => board.add(o) }).signs;
+    ({ signs, blot } = buildTerrain({ g, S, BY, TY, hpos, std, bake, add: (o) => board.add(o) })); blot.stay(g.robber); // 약탈대가 선 칸에는 붉은 먹 자국이 남는다
     const rg = new THREE.RingGeometry(S * 0.74, S * 0.87, 6, 1, Math.PI / 6), dg0 = new THREE.CircleGeometry(S * 0.88, 6, Math.PI / 6);
     for (const k of signs) { k.ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0, depthWrite: false, depthTest: false })); k.ring.renderOrder = 3; k.ring.rotation.x = -Math.PI / 2; k.ring.position.copy(hpos(k.hex)); k.ring.position.y += 0.013; k.ring.visible = false; board.add(k.ring); }
     veils = g.hexes.map((h) => { const m = new THREE.Mesh(dg0, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false })); m.renderOrder = 2; m.rotation.x = -Math.PI / 2; m.position.copy(hpos(h.id)); m.position.y += 0.013; m.visible = false; board.add(m); return m; });
-    ring = new THREE.Group(); ring.rotation.x = -Math.PI / 2; ring.position.copy(hpos(g.robber)); ring.position.y += 0.0125; board.add(ring);
-    const wilt = new THREE.Mesh(new THREE.CircleGeometry(S * 0.87, 6, Math.PI / 6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor })); wilt.renderOrder = 1; ring.add(wilt);
-    const edge = new THREE.Mesh(new THREE.RingGeometry(S * 0.8, S * 0.88, 6, 1, Math.PI / 6), new THREE.MeshBasicMaterial({ color: '#640806', transparent: true, opacity: 0.95, depthWrite: false })); edge.renderOrder = 2; ring.add(edge);
     ports = g.ports.map((p) => {
       const m = epos(p.edge), ends = [g.edges[p.edge].a, g.edges[p.edge].b].map(vpos), any = p.kind === 5, W = 0.13, H = 0.05, K = 0.11; // K: 현판 모델의 배율
       const hc = g.hexes.map((h) => hpos(h.id)).sort((x, y) => x.distanceTo(m) - y.distanceTo(m))[0], dir = m.clone().sub(hc).setY(0).normalize(), c = m.clone();
@@ -172,23 +168,17 @@ export function createScene(host) {
   { const warm = [mini.road(0), mini.road(0)]; for (const o of warm) { o.position.set(0, TY - 0.04, BZ); o.traverse((q) => { q.frustumCulled = false; q.castShadow = false; }); scene.add(o); } const b = bleed(warm[0]); b.set(0.5); tween(400, () => {}).then(() => { b.end(); warm.forEach((o) => o.removeFromParent()); }); }
   function addSett(p, v, fast) { const [o, d] = addMini('sett', p, vpos(v), 0, fast); cityAt[v] = o; lightPorts(); return d; }
   function addCity(p, v, fast) { pieces.remove(cityAt[v]); return addMini('city', p, vpos(v), 0, fast)[1]; }
-  let robbing = false, waveAt = 0;
-  function burst(pos, k) {
-    const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#8e1a10', transparent: true, depthTest: false, depthWrite: false })); m.renderOrder = 4; m.position.set(pos.x, BY + 0.014, pos.z); scene.add(m);
-    const t0 = performance.now(), a = { t0, ms: 750, f: (q) => { m.scale.setScalar(0.03 + S * 1.25 * k * ease(q)); m.material.opacity = (1 - q) * 0.7; }, res: () => { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } }; a.f(0); anims.add(a);
-  }
+  let robbing = false;
   function robberFrame(now, dt) {
     if (!robbing || !stalker) return;
     const to = robPos(hover?.userData.kind === 'hex' ? hover.userData.id : G.robber); to.y += 0.045 + Math.sin(now / 170) * 0.012;
     stalker.position.lerp(to, 1 - Math.exp(-dt * 14));
-    if (now > waveAt) { waveAt = now + 620; burst(stalker.position, 0.75); }
   }
   async function moveRobber(h) {
     const a = stalker.position.clone(), b = robPos(h);
-    const far = Math.hypot(a.x - b.x, a.z - b.z) > 0.03; if (far) burst(a, 0.5);
+    const far = Math.hypot(a.x - b.x, a.z - b.z) > 0.03;
     await tween(far ? 560 : 200, (k) => { stalker.position.lerpVectors(a, b, far ? ease(k) : k * k); if (far) stalker.position.y += Math.sin(k * Math.PI) * 0.16; });
-    jolt = 1; burst(b, 1);
-    ring.position.copy(hpos(h)); ring.position.y += 0.0125;
+    jolt = 1; const ink = blot, dry = ink.pour(h); tween(BLOT_MS, dry); // 붉은 먹이 그 칸에만 물에 풀리듯 번지고, 떠난 칸의 자국은 옅어진다
   }
 
   const DIE = { size: 0.034, gap: 0.0245, hold: 560, glow: 0.5 }; // size: 한 변(m), gap: 가운데에서 떨어진 거리(m), hold: 멈춘 뒤 보여 주는 시간(ms), glow: 화면 앞에서 스스로 내는 밝기
@@ -283,6 +273,7 @@ export function createScene(host) {
 
   const POSE = { sit: { p: V3(0, 1.77, 1.95), t: V3(0, 1.377, 0), fov: 65.4 }, lean: { p: V3(0, 2.3, 0.72), t: V3(0, 0.77, 0.045), fov: 53 } };
   const side2 = (() => { const k = new THREE.SpotLight('#c3d2e4', 6.5, 5, 0.42, 0.7, 1.6); k.position.set(-1.75, 2.25, 0.75); k.target.position.set(0, TY, 0); k.castShadow = true; k.shadow.mapSize.set(SM, SM); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.002; k.shadow.camera.near = 0.8; k.shadow.autoUpdate = false; scene.add(k, k.target); return k; })(); let tick = 0;
+  const eye = new THREE.PerspectiveCamera(), seatInv = new THREE.Matrix4(); crowd.matrixAutoUpdate = false; // seatInv: 앉은 시점의 카메라 자리를 되돌리는 행렬
   let lean = false; const cp = POSE.sit.p.clone(), ct = POSE.sit.t.clone();
   let scare = 0, turnP = -1, jolt = 0, nudged = 0;
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -323,6 +314,7 @@ export function createScene(host) {
     const narrow = cam.aspect < 1.15; tall = narrow; table.scale.set(narrow ? 2 / 2.16 : 1, 1, narrow ? 1.75 / 2.2 : 1); table.position.z = narrow ? TB - BACK * 1.75 / 2.2 : 0; post.uniforms.soft.value.set(...(narrow ? [1.08, 2.35, 0.24] : [1, 1.22, 0.3])); rim.value.set(0, narrow ? 0 : BACK + 1.1, narrow ? 1 : 1.08, narrow ? 0.875 : 1.1); for (const a of actors) a?.place(narrow);
     if (narrow) { POSE.sit.fov = 53 * Math.min(1.5, 1.5 / cam.aspect); POSE.sit.t.set(0, 0.9, -0.15); POSE.sit.p.set(0, 1.68, 1.42).sub(POSE.sit.t).multiplyScalar(Math.max(1, Math.min(1.45, 0.62 / cam.aspect))).add(POSE.sit.t); } // 세로: 원본 게임(last-trade)의 카메라 값 그대로
     else { POSE.sit.fov = 2 * Math.atan(0.642 * Math.max(1, 1.778 / cam.aspect)) * 180 / Math.PI; POSE.sit.p.set(0, 1.77, 1.95); POSE.sit.t.set(0, 1.377, 0); } // 가로: 상대와 같은 눈높이
+    eye.position.copy(POSE.sit.p); eye.lookAt(POSE.sit.t); eye.updateMatrix(); seatInv.copy(eye.matrix).invert(); crowd.matrix.identity(); crowd.updateMatrixWorld(true);
     scene.fog.near = narrow ? 6 : 3; scene.fog.far = narrow ? 11 : 8; // 멀리 물러난 만큼 안개도 뒤로 민다
     cam.fov = (lean ? POSE.lean : POSE.sit).fov; cam.updateProjectionMatrix(); fitLean(); { const c = cam.clone(); c.fov = POSE.sit.fov; c.updateProjectionMatrix(); c.position.copy(POSE.sit.p); c.lookAt(POSE.sit.t); c.updateMatrixWorld(); if (narrow) for (const i of [1, 3]) reach(i, c); backdrop.fit(cam.aspect, (1 - V3(0, TY, tall ? TB : BACK).project(c).y) / 2); } } // 좁고 긴 창에서는 물러나 판 양옆이 잘리지 않게
   addEventListener('resize', resize); resize(); backdrop.ready.then(resize); for (const i of [1, 3]) actors[i].ready.then(resize); // 배경 그림의 실제 비율로 한 번 더 맞춘다
@@ -339,7 +331,8 @@ export function createScene(host) {
     const P = lean ? POSE.lean : POSE.sit, f = 1 - Math.exp(-dt * 4.5);
     cp.lerp(P.p, f); ct.lerp(P.t, f); if (Math.abs(cam.fov - P.fov) > 0.01) { cam.fov += (P.fov - cam.fov) * f; cam.updateProjectionMatrix(); }
     const mx = Math.abs(mouse.x) > 1 ? 0 : mouse.x, my = Math.abs(mouse.y) > 1 ? 0 : mouse.y;
-    { const L = POSE.lean.p, q = tall ? THREE.MathUtils.smoothstep(cp.distanceTo(L) / POSE.sit.p.distanceTo(L), 0.3, 0.85) : 1, v = q > 0.995 ? 1 : q; for (let i = 1; i < 4; i++) actors[i].fade(v); } // 세로 근접 시점에서는 인물이 카메라 거리에 맞춰 사라지고, 물러나면 다시 나타난다
+    { const L = POSE.lean.p, q = THREE.MathUtils.smoothstep(cp.distanceTo(L) / POSE.sit.p.distanceTo(L), 0.3, 0.85), v = q > 0.995 ? 1 : q; for (let i = 1; i < 4; i++) actors[i].fade(v); } // 근접 시점에서는 인물이 카메라 거리에 맞춰 사라지고, 물러나면 다시 나타난다
+    if (!tall) { eye.position.copy(cp); eye.lookAt(ct); eye.updateMatrix(); crowd.matrix.multiplyMatrices(eye.matrix, seatInv); crowd.matrixWorldNeedsUpdate = true; }
     cam.position.set(cp.x + (lean ? 0 : mx * 0.03), cp.y + Math.sin(t * 1.1) * 0.003, cp.z);
     cam.lookAt(ct.x + mx * (lean ? 0 : 0.1), ct.y + my * (lean ? 0 : 0.05), ct.z);
     scare = Math.max(0, scare - dt * 0.45);
@@ -370,7 +363,7 @@ export function createScene(host) {
 
   const api = window.__scene = {
     frame, 
-    who, recast, setBoard, addRoad, inkRoad, addSett, addCity, moveRobber, roll, glowTiles, showSpots, showSets, clearSpots, moveSpot, pickSpot, get picking() { return hits.length > 0; }, get hovering() { return !!hover; }, nudge: () => { nudged = 1; }, robberMode: (v) => { robbing = v; waveAt = 0; }, wait, actors,
+    who, recast, setBoard, addRoad, inkRoad, addSett, addCity, moveRobber, roll, glowTiles, showSpots, showSets, clearSpots, moveSpot, pickSpot, get picking() { return hits.length > 0; }, get hovering() { return !!hover; }, nudge: () => { nudged = 1; }, robberMode: (v) => { robbing = v; }, wait, actors,
     act(p, what, cb) { const A = actors[p]; if (what === 'think') return A.think(); if (what === 'decide') return A.decide(cb); if (what === 'idle') return A.state() === 'idle' ? undefined : A.rest(); return A[what]?.(); },
     mood: (p, s) => actors[p]?.mood(s), pose: (p, s) => actors[p]?.set(s), ready: Promise.all([backdrop.ready, diceReady, propsReady, ...actors.map((a) => a?.ready)]),
     look() {}, // 종이 말은 고개를 돌리지 않는다

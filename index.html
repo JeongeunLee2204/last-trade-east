@@ -12,10 +12,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%2314120e' stroke='%23ffc60a' stroke-width='3'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>*{box-sizing:border-box;margin:0}
-:root{--paper:#1c1a16;--ink:#ece3cd;--hot:#ffc60a;--fade:rgba(236,227,205,.3);--chalk:#ddd3bd;--dim:#a39a86}
-html,body{height:100%;overflow:hidden;background:#060605;color:var(--chalk);font:400 16px/1.45 "Noto Serif KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;user-select:none;word-break:keep-all}
+:root{--font:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;--paper:#1c1a16;--ink:#ece3cd;--hot:#ffc60a;--fade:rgba(236,227,205,.3);--chalk:#ddd3bd;--dim:#a39a86}
+html,body{height:100%;overflow:hidden;background:#060605;color:var(--chalk);font:400 16px/1.45 var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;user-select:none;word-break:keep-all}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:disabled{cursor:default}
@@ -52,7 +52,7 @@ button:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
 .sheet td:last-child{text-align:right;font-weight:800}
 .keys td:last-child{text-align:left;font-weight:600}
 .keys td:first-child{width:200px;white-space:nowrap}
-kbd{font:700 14px Pretendard,sans-serif;display:inline-block;min-width:26px;text-align:center;padding:2px 7px;margin-right:4px;border:1.5px solid var(--ink)}
+kbd{font:700 14px var(--font);display:inline-block;min-width:26px;text-align:center;padding:2px 7px;margin-right:4px;border:1.5px solid var(--ink)}
 #end{animation:in .8s 1.4s backwards}
 @keyframes in{from{opacity:0}}
 .btn[data-key="Back"]::after{content:"←"}
@@ -129,7 +129,7 @@ body:not(.fold-p) .plate .id{height:84px}
 .res .t{font-size:15px;font-weight:700;padding-bottom:7px}
 .res .q{font-size:35px;font-weight:800;line-height:1.2}
 .res svg{position:absolute;left:0;right:0;top:8px;margin:auto;width:31px;height:31px;color:#17110a}
-.res.zero{filter:brightness(.42) saturate(.55)}
+.res.zero{filter:brightness(.58) saturate(.55)}
 #mine{position:absolute;left:18px;bottom:14px;width:300px}
 #score{position:relative;isolation:isolate;width:206px;height:96px;text-align:left;pointer-events:auto;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;padding:8px 16px 11px;color:var(--ink);background:var(--paper)}
 #score .v{font-size:42px;font-weight:800;line-height:1;white-space:nowrap}
@@ -146,7 +146,7 @@ body:not(.fold-p) .plate .id{height:84px}
 #acts{display:flex;flex-direction:column;transition:opacity .3s;background:var(--paper)}
 .act{height:54px;padding:0 15px;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:20px;white-space:nowrap;color:var(--ink);text-align:left}
 .act+.act{border-top:1.5px solid rgba(236,227,205,.28)}
-.act:disabled{color:rgba(236,227,205,.55)}
+.act:disabled{color:rgba(236,227,205,.62)}
 .act .c{display:grid;grid-auto-flow:column;gap:3px;font-size:14px;font-weight:600}
 .act .c i{width:24px;height:24px;padding:3px;background:color-mix(in srgb,var(--rc) 85%,#fff);color:#17110a}
 .act .c i svg{display:block;width:100%;height:100%}
@@ -169,7 +169,6 @@ body:not(.fold-p) .plate .id{height:84px}
 #panel h2,.bar{font-size:18px;font-weight:800;line-height:1.3}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .bar .cnt{font-size:24px;white-space:nowrap}
-.tip{font-size:14px;font-weight:600;margin-top:4px;opacity:.8}
 .tiles{display:flex;gap:5px;margin-top:16px}
 .tile{position:relative;flex:1;height:52px;border:1.5px solid rgba(236,227,205,.55);background:color-mix(in srgb,var(--rc) 45%,#0000);display:grid;place-items:center}
 .tile svg{width:24px;height:24px;opacity:.8}
@@ -203,7 +202,6 @@ body:not(.fold-p) .plate .id{height:84px}
 .tall .tiles{margin-top:12px}.tall .tile{height:42px}
 .tall .btns{grid-auto-flow:column;grid-auto-columns:auto;margin-top:8px;gap:5px}
 .tall #dock .btn{padding:7px 6px;font-size:14px}
-.tall .tip{margin-top:0;font-size:12px}
 .tall #ask .io{margin-top:6px;gap:5px 10px;font-size:14px}
 .tall #title .menu h1{font-size:clamp(46px,13vw,84px)}
 /* 가로 화면에서 남의 턴에는 쓸 수 없는 버튼을 치워 인물이 보이게 한다 */
@@ -350,11 +348,11 @@ body.theirs.tall #dock:not(:has(>#ask:not([hidden]),>#panel:not([hidden]))){opac
 .tall .btns:has(.deals){grid-template-columns:1fr auto}
 
 /* ══ 동양풍 겉모습 ══ 자리와 크기는 위의 원래 규칙 그대로. 색, 서체, 선만 바꾼다 */
-:root{--paper:#0e0b09;--ink:#dccfb2;--hot:#8f2519;--fade:rgba(220,207,178,.2);--chalk:#dccfb2;--dim:#9d9078;--line:rgba(220,207,178,.16)}
-html,body{font-family:"Noto Serif KR",serif;font-weight:400;background:#050403}
-.plate .v,.res .q,#score .v,#num,.menu h1,.sheet h1,#haul .me{font-family:"Song Myung",serif;font-weight:400!important;letter-spacing:0}
-.act,#turn,.plate .n,.menu nav button,.sheet h2,#panel h2,.bar,#why h2,#tut h3,#ask h2{font-family:"Noto Serif KR",serif;font-weight:600!important;letter-spacing:-.02em}
-.res .t,.btn,#corner button,.act .c,#haul,#haul b,#talk,#talk::before,#score .k,#sub,.plate .r,.plate .x,#turn b,.tip,#panel,#ask,#dev button,#dev span{font-weight:500}
+:root{--paper:#0e0b09;--ink:#dccfb2;--hot:#8f2519;--fade:rgba(220,207,178,.2);--chalk:#dccfb2;--dim:#b8ab91;--line:rgba(220,207,178,.16)}
+html,body{font-family:var(--font);font-weight:400;background:#050403}
+.plate .v,.res .q,#score .v,#num,.menu h1,.sheet h1,#haul .me{font-weight:700!important;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.act,#turn,.plate .n,.menu nav button,.sheet h2,#panel h2,.bar,#why h2,#tut h3,#ask h2{font-family:var(--font);font-weight:600!important;letter-spacing:-.02em}
+.res .t,.btn,#corner button,.act .c,#haul,#haul b,#talk,#talk::before,#score .k,#sub,.plate .r,.plate .x,#turn b,#panel,#ask,#dev button,#dev span{font-weight:500}
 #band{background:linear-gradient(#0b0907 78%,rgba(11,9,7,0))}
 .plate .id{background:none;color:#cbbd9d}.plate .v{background:none!important;color:var(--ink)!important;font-size:25px;min-width:0;padding:0 2px 0 0}
 .plate .n{gap:8px;padding-left:12px;position:relative}.plate .n::before{content:"";order:3;width:6px;height:18px;background:var(--c)}
@@ -373,7 +371,7 @@ html,body{font-family:"Noto Serif KR",serif;font-weight:400;background:#050403}
 .tile,.tile.got{background:rgba(220,207,178,.07);color:var(--rc);box-shadow:inset 0 0 0 1px var(--line)}.tile:hover:not(:disabled),.tile.got{background:rgba(220,207,178,.16);outline:1px solid #c2422d}.dots i{box-shadow:none}
 #ask .it{background:none;color:var(--rc);padding-left:0}#dock .deal{font-weight:400}
 #dev button:not(:disabled){box-shadow:inset 0 0 0 1px #c2422d}
-#talk,#haul{background:rgba(14,11,9,.93);color:#ecdfc2;box-shadow:inset 0 0 0 1px var(--line)}#haul svg{color:var(--rc)}#haul .me{font-family:"Song Myung",serif;font-weight:400}
+#talk,#haul{background:rgba(14,11,9,.93);color:#ecdfc2;box-shadow:inset 0 0 0 1px var(--line)}#haul svg{color:var(--rc)}#haul .me{font-weight:700}
 #num{color:#f3e4c2;font-size:120px}#num.seven{color:#d8482f}
 .menu nav button:hover,.menu nav button:focus-visible{color:#e0563c}
 #title .menu h1{font-size:clamp(50px,14vw,92px)}
@@ -443,6 +441,46 @@ body:not(.tall).myturn #turn{background:none!important}
 body:not(.tall) #score{background:none;box-shadow:none}body:not(.tall) #acts{background:none;box-shadow:none}
 body:not(.tall) .res{background:none;box-shadow:none}body:not(.tall) .res svg{width:25px;height:25px}
 body:not(.tall) .act{background:var(--wood);border-color:var(--brass)}body:not(.tall) .act .c i{width:15px;height:15px}
+
+/* ══ 읽기 쉬운 크기 ══ 세로는 --z가 약 0.72라 17px이 실제 12px 남짓이다. 실제 크기가 11.5px보다 작아지지 않게 한다 */
+*{-webkit-tap-highlight-color:transparent}
+#score .k span{display:block;white-space:nowrap}
+.tall #top{width:150px}.tall #turn b{font-size:17px}.tall #sub{font-size:17px;color:var(--ink)}
+.tall #corner button{font-size:16px;padding:0 11px}
+.tall #score .v small{font-size:17px}
+.tall .plate .n{font-size:17px}.tall .plate .v{font-size:18px}.tall .plate .r,.tall .plate .x{font-size:16px}
+.tall #talk{font-size:18px;line-height:26px}.tall #talk::before{font-size:16px}
+.tall #haul{font-size:19px}
+.tall .res .t{font-size:18px}.tall .res .q{font-size:23px}
+.tall #bar3 .act,.tall #bar3 .act.go{font-size:21px}.tall #bar3 .act.go.must:not(:disabled){font-size:19px}
+.tall #acts .act{font-size:19px}.tall #acts .act .c{font-size:16px}
+.tall #panel h2,.tall .bar,.tall #ask h2{font-size:20px}.tall #ask .io{font-size:18px}
+.tall #dock .btn,.tall #panel .btn{font-size:18px}
+.tall #hand.picking .res{flex-basis:94px}.tall #hand.picking .res .t{font-size:17px}.tall #hand.picking .res .q{font-size:21px}
+.tall #hand.picking .res .rate{font-size:16px}.tall #hand.picking .res .out{font-size:17px;top:-25px}
+.tall #hand.picking .res .undo{font-size:17px;height:30px;line-height:30px;top:-58px}
+.tall #why small{font-size:16px}.tall #why td{font-size:19px}.tall #tut p{font-size:18px}.tall #tut small{font-size:16px}
+/* 가진 책략 카드: 자원과 버튼 사이의 빈 자리에 아래부터 쌓는다 */
+.tall #dev{position:fixed;left:200px;right:200px;top:auto;bottom:14px;width:auto;flex-flow:column nowrap;gap:6px}
+.tall #dev button,.tall #dev span{min-height:44px;padding:0 4px;display:grid;place-items:center;font-size:17px;white-space:nowrap}
+body:not(.tall) #score .k{font-size:13px}body:not(.tall) .act .c{font-size:12px}body:not(.tall) .res .rate{font-size:13px}
+body:not(.tall) #sub{font-size:17px}body:not(.tall) .plate .n{font-size:16px}body:not(.tall) .plate .v{font-size:17px}
+body:not(.tall) .act{font-size:17px}body:not(.tall) .act.go.must:not(:disabled){font-size:16px}body:not(.tall) #corner button{font-size:16px}
+#talk::before{font-size:14px}.plate .r,.plate .x{font-size:15px}
+/* 창이 뜨면 가려지는 자원과 카드는 치운다. 제안 창은 자원을 보며 정하도록 그 위로 올린다 */
+.tall:has(#panel:not([hidden])) #hand:not(.picking),.tall:has(#panel:not([hidden]),#ask:not([hidden])) #dev{visibility:hidden}
+.tall:has(#ask:not([hidden])) #hand{bottom:214px}
+#title .menu h1{font-size:clamp(40px,min(14vw,18vh),92px)}
+.tall:not(.fold-p) .plate .id{height:62px}.tall .plate .r,.tall .plate .x{padding:0}.tall:not(.fold-p) #talk{top:262px}
+/* 눕힌 휴대폰: --z가 약 0.7이라 글씨를 더 키운다 */
+@media (max-height:500px) and (min-aspect-ratio:23/20){
+.menu h1{margin-bottom:18px}.menu nav button{font-size:24px;padding:5px 14px 5px 0}.menu nav .back{margin-top:6px}
+.sheet{padding:16px 24px;max-height:96vh;overflow:auto}.sheet h1{font-size:32px}.sheet h1+p{margin:6px 0 8px}.sheet table{margin-bottom:12px}.sheet td{padding:4px 0}
+#hud .plate .n,#hud .plate .v,#hud #sub,#hud #corner button,#hud .res .t,#hud #talk,#hud #dev button,#hud #dev span,#hud #ask .io,#hud .btn{font-size:18px}
+#hud #turn .d{left:560px}#hud #sub{left:670px}
+#hud #hand{gap:11px}#hud .act,#hud .act.go.must:not(:disabled){font-size:19px}#hud .act .c{font-size:15px}
+#hud #score .k{font-size:15px;line-height:1.2}#hud #score .v small{font-size:17px}#hud .res .rate,#hud #talk::before{font-size:16px}#hud .res .rate{line-height:1;top:-5px}#hud .plate .r,#hud .plate .x,#hud #why small{font-size:16px}
+}
 </style>
 </head>
 <body>

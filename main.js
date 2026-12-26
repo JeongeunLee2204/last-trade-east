@@ -14,8 +14,6 @@ const scene = createScene($('#stage'));
 let ui, g, t0 = 0, level = 1;
 const wait = (ms) => scene.wait(ms);
 
-const EUL = ['목재를', '황토를', '비단을', '곡식을', '철을'];
-
 const none = () => [0, 0, 0, 0], one = (r, k = 1) => E.RES.map((_, i) => (i === r ? k : 0)), flip = (a) => a.map((n) => -n);
 const anyOf = (a) => a[Math.floor(Math.random() * a.length)];
 function moved(p, arr, ms = 1300, from = -1) { const h = none(); h[p] = arr; if (from >= 0) h[from] = flip(arr); ui.haul(h, ms); }
@@ -32,14 +30,14 @@ function milestones(p) {
 
 async function useRobber(p) {
   if (p === 0) {
-    ui.must('약탈대를 보낼 칸을 누른다', '약탈대부터 옮기기'); scene.setLean(true); scene.robberMode(true);
+    ui.must('약탈대 이동'); scene.setLean(true); scene.robberMode(true);
     const hex = await new Promise((r) => scene.showSpots('hex', g.hexes.filter((h) => h.id !== g.robber).map((h) => h.id), r));
     scene.clearSpots(); scene.robberMode(false); ui.must(''); g.robber = hex; await scene.moveRobber(hex); sfx.slam();
     const vs = E.victims(g, 0, hex);
     if (vs.length) {
-      const o = vs.length > 1 ? await ui.choose('누구의 자원을 빼앗을까', vs) : vs[0], r = E.steal(g, 0, o);
+      const o = vs.length > 1 ? await ui.choose('빼앗을 상대 선택', vs) : vs[0], r = E.steal(g, 0, o);
       sfx.card(); moved(0, one(r), 1600, o); ui.talk(o, 'robbed'); ui.render(); await wait(900);
-    } else ui.note(0, '빼앗을 자원이 없다');
+    } else ui.note(0, '빼앗은 자원 없음');
   } else {
     const { hex, victim } = AI.robberPick(g, p);
     g.robber = hex; await scene.moveRobber(hex); sfx.slam();
@@ -92,12 +90,12 @@ async function humanTurn() {
       if (m === 'sett') { E.placeSett(g, 0, ev.id); ui.render(); await scene.addSett(0, ev.id); }
       if (m === 'city') { E.placeCity(g, 0, ev.id); ui.render(); await scene.addCity(0, ev.id); }
       sfx.place(); milestones(0);
-      if (free && --free && E.roadSpots(g, 0).length) { mode = 'road'; ui.must('길을 한 칸 더 놓는다'); } else { if (m === 'road') ui.must(''); free = 0; }
+      if (free && --free && E.roadSpots(g, 0).length) { mode = 'road'; ui.must('길 1칸 더'); } else { if (m === 'road') ui.must(''); free = 0; }
     } else if (ev.k === 'cancel') { if (!free) mode = ''; }
     else if (free) continue;
     else if (spots[ev.k]) mode = mode === ev.k ? '' : ev.k;
     else if (ev.k === 'dev') {
-      mode = ''; const t = E.buyDev(g, 0); sfx.card(); ui.note(0, `${E.DEV_NAME[t]} 카드${t === 'vp' ? ', 1점' : '. 다음 차례부터'}`, 2000);
+      mode = ''; const t = E.buyDev(g, 0); sfx.card(); ui.note(0, `${E.DEV_NAME[t]}${t === 'vp' ? ', 1점' : ''}`, 2000);
     } else if (ev.k === 'trade') {
       mode = ''; st.mode = 'trade'; st.phase = 'locked'; ui.render(); scene.clearSpots(); scene.setLean(false); [1, 2, 3].forEach((i) => setTimeout(() => scene.act(i, 'think'), i * 130)); scene.look((i) => gazeTo(i, 0));
       const t = await ui.trade((p, give, get) => AI.accepts(g, p, 0, give, get));
@@ -106,9 +104,9 @@ async function humanTurn() {
     } else if (ev.k === 'play') {
       mode = ''; st.phase = 'locked'; E.useDev(g, 0, ev.t); ui.render();
       if (ev.t === 'knight') { await useRobber(0); milestones(0); }
-      if (ev.t === 'plenty') { const a = await ui.pickRes('가져올 자원 두 장', 2); a.forEach((n, r) => { while (n-- > 0) E.takeBank(g, 0, r); }); moved(0, a); }
-      if (ev.t === 'mono') { const r = (await ui.pickRes('모두에게서 빼앗을 자원', 1)).findIndex((n) => n), h = mono(0, r); if (h[0][r]) ui.haul(h, 1700); else ui.note(0, `아무도 ${EUL[r]} 갖고 있지 않다`); }
-      if (ev.t === 'roads') { free = Math.min(2, E.LIMIT.road - g.players[0].road); if (free && E.roadSpots(g, 0).length) { mode = 'road'; ui.must('길 두 칸을 놓는다'); } else free = 0; }
+      if (ev.t === 'plenty') { const a = await ui.pickRes('받을 자원 선택', 2); a.forEach((n, r) => { while (n-- > 0) E.takeBank(g, 0, r); }); moved(0, a); }
+      if (ev.t === 'mono') { const r = (await ui.pickRes('징발할 자원 선택', 1)).findIndex((n) => n), h = mono(0, r); if (h[0][r]) ui.haul(h, 1700); else ui.note(0, `${E.RES[r]} 없음`); }
+      if (ev.t === 'roads') { free = Math.min(2, E.LIMIT.road - g.players[0].road); if (free && E.roadSpots(g, 0).length) { mode = 'road'; ui.must('길 2칸 선택'); } else free = 0; }
     } else if (ev.k === 'end') break;
   }
   st.phase = 'wait'; st.mode = ''; scene.clearSpots(); scene.setLean(false); ui.render();
@@ -161,13 +159,13 @@ async function setup(first) {
     let v;
     if (p === 0) {
       scene.setLean(true);
-      ui.must(i < 4 ? '첫 마을을 세울 곳을 고른다' : '두 번째 마을. 이웃한 자원을 받는다');
+      ui.must(i < 4 ? '첫 마을 위치' : '둘째 마을 위치');
       v = await new Promise((r) => scene.showSpots('sett', E.settSpots(g, 0, true), r));
     } else { await wait(260); v = AI.setupSett(g, p); }
     scene.clearSpots(); E.placeSett(g, p, v, true); await scene.addSett(p, v); sfx.place();
     if (i >= 4) moved(p, E.setupGain(g, p, v), 1100);
     let e;
-    if (p === 0) { ui.must('길을 놓을 방향을 고른다'); e = await new Promise((r) => scene.showSpots('road', E.roadSpots(g, 0, v), r)); ui.must(''); } else e = AI.setupRoad(g, p, v);
+    if (p === 0) { ui.must('길 위치'); e = await new Promise((r) => scene.showSpots('road', E.roadSpots(g, 0, v), r)); ui.must(''); } else e = AI.setupRoad(g, p, v);
     scene.clearSpots(); E.placeRoad(g, p, e, true); await scene.addRoad(p, e); sfx.place(); ui.render();
   }
   ui.state.setup = false; scene.setLean(false);
@@ -197,7 +195,7 @@ async function finish() {
   const [again, home] = el.querySelectorAll('button'); again.onclick = async () => { el.hidden = true; await scene.recast(); ui.meet(); play(); }; home.onclick = () => location.reload();
 }
 
-Promise.all([document.fonts.load('400 40px "Song Myung"', '0123456789:'), document.fonts.load('600 16px "Noto Serif KR"', '차례')]).catch(() => {}).then(() => {
+Promise.all([document.fonts.load('800 40px "Pretendard Variable"', '0123456789:'), document.fonts.load('600 16px "Pretendard Variable"', '차례')]).catch(() => {}).then(() => {
   let again = null; try { again = JSON.parse(sessionStorage.getItem('again')); sessionStorage.removeItem('again'); } catch {} // 메뉴의 다시하기로 돌아온 경우
   if (again) { clock.speed = again.speed; if (again.mute) audio.toggle(); }
   ui = createUI(scene);

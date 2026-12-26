@@ -31,7 +31,8 @@ export function createUI(scene) {
   function layout() {
     const w = innerWidth, h = innerHeight, tall = w / h < 1.15;
     document.body.classList.toggle('tall', tall);
-    document.documentElement.style.setProperty('--z', Math.max(0.6, Math.min(1.7, tall ? Math.min(w / 540, h / 940) : Math.min(w / 1200, h / 690))).toFixed(3));
+    const fit = tall ? Math.min(w / 540, h / 940) : Math.max(Math.min(w / 1200, h / 690), Math.min(w / 1200, h / 480, 0.8)); // 눕힌 휴대폰에서는 높이 때문에 글씨가 작아지지 않게 폭에 맞춘다
+    document.documentElement.style.setProperty('--z', Math.max(0.6, Math.min(1.7, fit)).toFixed(3));
     scene.refit(); syncHandY();
   }
   addEventListener('resize', layout); layout();
@@ -56,14 +57,14 @@ export function createUI(scene) {
     cards.forEach((c, r) => { c.classList.toggle('zero', !me.res[r]); c.querySelector('.q').textContent = me.res[r]; });
     const extra = [`길 ${me.len}칸${G.longest === 0 ? ' 최장' : ''}`];
     if (me.knights) extra.push(`무사 ${me.knights}${G.army === 0 ? ' 최다' : ''}`);
-    $('#score').innerHTML = `<div class="v">${E.vp(G, 0)}<small> / ${E.WIN_VP}</small></div><div class="k">${extra.join(' · ')}</div><div class="pips">${Array.from({ length: E.WIN_VP }, (_, i) => `<i class="${i < E.vp(G, 0) ? 'got' : ''}"></i>`).join('')}</div>`;
+    $('#score').innerHTML = `<div class="v">${E.vp(G, 0)}<small> / ${E.WIN_VP}</small></div><div class="k">${extra.map((t) => `<span>${t}</span>`).join('')}</div><div class="pips">${Array.from({ length: E.WIN_VP }, (_, i) => `<i class="${i < E.vp(G, 0) ? 'got' : ''}"></i>`).join('')}</div>`;
     const cnt = {}; me.dev.forEach((d) => { cnt[d.t] = (cnt[d.t] || 0) + 1; });
     const early = state.phase === 'roll';
     let nk = 0; $('#dev').innerHTML = Object.entries(cnt).map(([t, n]) => {
       const label = E.DEV_NAME[t] + (n > 1 ? ` ${n}` : '');
       if (t === 'vp') return `<span>${label} +${n}점</span>`;
       const ok = E.canPlay(G, 0, t) && (on || (early && t === 'knight'));
-      return `<button data-play="${t}" ${ok ? `data-key="${'QWER'[nk++]}"` : ''} title="${{ knight: '약탈대를 옮기고 자원 하나를 빼앗는다', roads: '길 두 칸을 공짜로 놓는다', plenty: '원하는 자원 두 장을 얻는다', mono: '한 가지 자원을 모두에게서 빼앗는다' }[t]}" ${ok ? '' : 'disabled'}>${label}</button>`;
+      return `<button data-play="${t}" ${ok ? `data-key="${'QWER'[nk++]}"` : ''} ${ok ? '' : 'disabled'}>${label}</button>`;
     }).join('');
     const can = { road: E.roadSpots(G, 0).length, sett: E.settSpots(G, 0).length, city: E.citySpots(G, 0).length, dev: G.deck.length, trade: E.sum(me.res) };
     if (!$('#why').hidden) why();
@@ -80,9 +81,8 @@ export function createUI(scene) {
     html += goHtml;
     if ($('#acts').dataset.h !== html) { $('#acts').dataset.h = html; $('#acts').innerHTML = html; }
 
-    const lockBuild = ['road', 'sett', 'city', 'dev'].includes(state.only);
     if (!on && !early) buildOpen = false;
-    const drawerOn = lockBuild || (buildOpen && on);
+    const drawerOn = buildOpen && on; // 튜토리얼에서도 저절로 열지 않는다. 눌러야 할 자리를 덮는다
     document.body.classList.toggle('build-open', drawerOn);
     const tradeOk = on && free('trade') && can.trade;
     const b3 = `<button class="act b3-build ${any ? 'can' : ''} ${drawerOn ? 'on' : ''}" data-build-toggle ${on ? '' : 'disabled'}><span>건설</span>${any ? '<i class="dot"></i>' : ''}</button>`
@@ -92,9 +92,9 @@ export function createUI(scene) {
   }
   function why() {
     const me = G.players[0], hid = me.dev.filter((d) => d.t === 'vp').length;
-    const need = (k, now, min, own, unit) => (k === 0 ? own : (k > 0 ? `지금은 ${NAMES[k]}, ${now(G.players[k])}${unit}` : `${min}${unit}부터 받는다`));
+    const top = (k, now, unit) => (k > 0 ? ` / ${NAMES[k]} ${now(G.players[k])}${unit}` : '');
     const row = (n, t, v) => `<tr class="${v ? '' : 'none'}"><td>${n}<small>${t}</small></td><td>${v}점</td></tr>`;
-    $('#why').innerHTML = `<h2>내 점수 ${E.vp(G, 0)} / ${E.WIN_VP}</h2><table>${row('마을', `${me.sett}개, 하나에 1점`, me.sett)}${row('성채', `${me.city}개, 하나에 2점`, me.city * 2)}${row('최장 길', `내 길 ${me.len}칸. ${need(G.longest, (p) => p.len, 5, '내가 가장 길다', '칸')}`, G.longest === 0 ? 2 : 0)}${row('최다 무사', `내 무사 ${me.knights}명. ${need(G.army, (p) => p.knights, 3, '내가 가장 많다', '명')}`, G.army === 0 ? 2 : 0)}${row('민심', hid ? '카드 ' + hid + '장, 상대에게는 안 보인다' : '카드를 사면 가끔 나온다', hid)}</table>`;
+    $('#why').innerHTML = `<h2>내 점수 ${E.vp(G, 0)} / ${E.WIN_VP}</h2><table>${row('마을', `${me.sett}개`, me.sett)}${row('성채', `${me.city}개`, me.city * 2)}${row('최장 길', `${me.len}칸${top(G.longest, (p) => p.len, '칸')}`, G.longest === 0 ? 2 : 0)}${row('최다 무사', `${me.knights}명${top(G.army, (p) => p.knights, '명')}`, G.army === 0 ? 2 : 0)}${row('민심', `${hid}장`, hid)}</table>`;
   }
   const showWhy = (v) => { $('#why').hidden = !v; if (v) why(); };
   const touch = matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('touch', touch);
@@ -145,7 +145,7 @@ export function createUI(scene) {
   }
   const replay = (el, c) => { el.className = ''; void el.offsetWidth; el.className = c; };
   function lose(arr) { if (E.sum(arr)) { replay($('#hurt'), 'go'); sfx.slam(); } }
-  function must(text, go = '판에서 고르기') { state.must = text && go; say(text, 0); document.body.classList.toggle('must', !!text); render(); }
+  function must(text, go = '선택 중') { state.must = text && go; say(text, 0); document.body.classList.toggle('must', !!text); render(); }
   function nudge() { replay($('#sub'), 'shake'); scene.nudge(); sfx.no(); }
   document.querySelector('#stage').addEventListener('pointerdown', (ev) => { if (!ev.button && state.must && scene.picking && !scene.hovering) nudge(); });
   const dice = (d) => { rolled = d; drawTurn(); };
@@ -155,7 +155,7 @@ export function createUI(scene) {
     const e = $('#haul'), sg = (k) => (k > 0 ? '+' : '−') + Math.abs(k); clearTimeout(haulT); e.hidden = !got; if (!got) return;
     const row = (a, p) => { const s = typeof a === 'number' ? (a ? `<i>자원 ${sg(a)}</i>` : '') : a.map((k, r) => (k ? `<i style="--rc:${RES_COLOR[r]}">${ICON[r]}${E.RES[r]} ${sg(k)}</i>` : '')).join(''); return s && `<div class="${p ? '' : 'me'}" style="--c:${COLORS[p]}"><b>${NAMES[p]}</b>${s}</div>`; };
     const [me, ...rest] = got.map(row), them = rest.join('');
-    e.innerHTML = me || them ? me + (them && `<section>${them}</section>`) : '<em>아무도 받지 못했다</em>'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
+    e.innerHTML = me || them ? me + (them && `<section>${them}</section>`) : '<em>획득 없음</em>'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
     if (ms) haulT = setTimeout(() => { e.hidden = true; }, ms / clock.speed);
   }
   function note(p, text, ms = 1500) { haul([0, 0, 0, 0]); const e = $('#haul'); e.innerHTML = `<div class="${p ? '' : 'me'}" style="--c:${COLORS[p]}"><b>${NAMES[p]}</b><i>${text}</i></div>`; haulT = setTimeout(() => { e.hidden = true; }, ms / clock.speed); }
@@ -221,7 +221,7 @@ export function createUI(scene) {
   function discard(n) {
     return new Promise((done) => {
       const out = [0, 0, 0, 0, 0];
-      const draw = () => { const k = E.sum(out); panel.hidden = false; panel.innerHTML = `<div class="bar"><b>버릴 카드를 누른다</b><span class="cnt">${k} / ${n}</span></div><p class="tip">잘못 눌렀으면 빼기를 누른다</p><div class="btns"><button class="btn main" data-x="ok" data-key="Enter" ${k === n ? '' : 'disabled'}>버리기</button></div>`; syncHandY(); };
+      const draw = () => { const k = E.sum(out); panel.hidden = false; panel.innerHTML = `<div class="bar"><b>버릴 자원 선택</b><span class="cnt">${k} / ${n}</span></div><div class="btns"><button class="btn main" data-x="ok" data-key="Enter" ${k === n ? '' : 'disabled'}>버리기</button></div>`; syncHandY(); };
       panel.onclick = (ev) => { const b = ev.target.closest('[data-x=ok]'); if (!b || b.disabled) return; panel.hidden = true; handOff(); done(out); };
       draw(); pickHand(out, n, draw);
     });
@@ -248,7 +248,7 @@ export function createUI(scene) {
       const deals = (w) => (!E.sum(give) || give[w] ? [] : [...[1, 2, 3].filter((p) => accept(p, give, one(w, 1))), ...(E.bankTradeOk(G, 0, give, one(w, credit())) ? [-1] : [])]);
       const draw = () => {
         const all = E.RES.map((_, w) => deals(w)), any = all.some((d) => d.length); if (want >= 0 && !all[want].length) want = -1;
-        const tip = !E.sum(give) ? '위에서 내놓을 카드를 누른다' : !any ? '아무도 안 받는다. 한 장 더 얹거나 바꿔 본다' : want < 0 ? '받을 자원을 고른다' : '누구와 바꿀까';
+        const tip = !E.sum(give) ? '버릴 자원 선택' : !any ? '거래 상대 없음' : want < 0 ? '받을 자원 선택' : '거래 상대 선택';
         panel.hidden = false;
         panel.innerHTML = `<div class="bar"><b>${tip}</b></div>${E.sum(give) ? `<div class="tiles">${all.map((d, w) => `<button class="tile ${want === w ? 'got' : ''}" data-r="${w}" data-key="${'QWERT'[w]}" title="${E.RES[w]}" style="--rc:${RES_COLOR[w]}" ${d.length ? '' : 'disabled'}>${ICON[w]}<span class="dots">${d.map((p) => `<i style="background:${p < 0 ? '#fff' : COLORS[p]}"></i>`).join('')}</span></button>`).join('')}</div>` : ''}
         <div class="btns">${want < 0 ? '' : `<div class="deals">${all[want].map((p) => `<button class="btn deal" data-key="${p < 0 ? 'B' : 'ZXC'[p - 1]}" data-w="${p}" style="--c:${p < 0 ? '#ece3cd' : COLORS[p]}" ${p < 0 ? 'data-x="bank"' : ''}>${p < 0 ? '암시장' : NAMES[p]}</button>`).join('')}</div>`}<button class="btn" data-x="close" data-key="Esc">닫기</button></div>`;
@@ -274,5 +274,5 @@ export function createUI(scene) {
       y.onclick = () => f(true); n.onclick = () => f(false);
     });
   }
-  return { meet, unfold: (v) => { open.p = v; open.a = v || touch; fold(); }, setGame: (g) => { G = g; hush(); }, state, render, next, emit, say, talk, hush, turn, dice, number, haul, note, lose, must, discard, pickRes, choose, trade, offer };
+  return { meet, unfold: (v) => { open.p = v && !document.body.classList.contains('tall'); /* 세로에서는 설명 칸과 겹친다 */ open.a = v || touch; fold(); }, setGame: (g) => { G = g; hush(); }, state, render, next, emit, say, talk, hush, turn, dice, number, haul, note, lose, must, discard, pickRes, choose, trade, offer };
 }

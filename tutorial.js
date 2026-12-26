@@ -34,7 +34,7 @@ export async function runTutorial({ scene, ui, play }) {
   function other(e, v) { return g.edges[e].a === v ? g.edges[e].b : g.edges[e].a; }
   ui.turn(0); ui.render(); scene.setLean(true);
 
-  tell('목표', '먼저 <b>10점</b>을 모으면 이긴다.<br>마을 1점, 성채 2점.<br>가장 긴 길과 가장 많은 무사는 각각 2점.<br>왼쪽 아래 내 점수를 누르면 내역이 나온다.', '다음'); await click();
+  tell('목표', '먼저 <b>10점</b>을 모으면 이긴다.<br>마을 1점, 성채 2점.<br>가장 긴 길과 가장 많은 무사는 각각 2점.<br>' + (document.body.classList.contains('tall') ? '왼쪽 위' : '왼쪽 아래') + ' 내 점수를 누르면 내역이 나온다.', '다음'); await click();
 
   scene.setLean(true);
   tell('주사위', '내 차례가 되면 주사위가 저절로 굴러간다. 나온 숫자의 칸에서 자원이 나오고, 그 칸에 닿은 마을은 1장, 성채는 2장을 받는다.<br><b>' + (touch ? '이번만 주사위 버튼을 누른다.' : '이번만 주사위 버튼이나 스페이스를 누른다.') + '</b>');
@@ -43,11 +43,11 @@ export async function runTutorial({ scene, ui, play }) {
   document.body.classList.add('rolling'); await scene.roll(0, d, 900, sfx.dice); ui.dice(d); ui.number(n); await scene.wait(700); const got = E.produce(g, n); scene.glowTiles(n); ui.haul(got); sfx.card(); ui.render(); await scene.wait(1900); ui.haul(null); document.body.classList.remove('rolling');
 
   g.players[0].res = [1, 1, 0, 0, 0];
-  tell('길', '목재와 황토로 길을 놓는다. 길은 내 길이나 마을에 이어져야 한다.<br><b>판에서 초록으로 표시된 자리를 누른다.</b>');
+  tell('길', '목재와 황토로 길을 놓는다. 길은 내 길이나 마을에 이어져야 한다.<br><b>판에서 붉게 표시된 자리를 누른다.</b>');
   await build('road', next);
 
   g.players[0].res = [1, 1, 1, 1, 0];
-  tell('마을', '네 가지 자원으로 마을을 세운다. 내 길 끝이어야 하고, 다른 마을과는 두 칸 이상 떨어져야 한다.<br><b>빛나는 꼭짓점을 누른다.</b>');
+  tell('마을', '네 가지 자원으로 마을을 세운다. 내 길 끝이어야 하고, 다른 마을과는 두 칸 이상 떨어져야 한다.<br><b>붉은 점을 누른다.</b>');
   await build('sett', E.settSpots(g, 0));
 
   g.players[0].res = [0, 0, 0, 2, 3];
@@ -67,7 +67,7 @@ export async function runTutorial({ scene, ui, play }) {
 
   tell('카드', '비단, 곡식, 철 한 장씩으로 카드를 산다. 산 다음 차례부터 한 번에 한 장 쓸 수 있다.<br><b>호위 무사</b> 약탈대를 옮긴다<br><b>길 닦기</b> 길 두 칸 공짜<br><b>풍년</b> 원하는 자원 두 장<br><b>징발</b> 한 자원을 모두에게서<br><b>민심</b> 가지고만 있어도 1점', '다음'); await click();
   if (touch) tell('화면 보는 법', '버튼 아래 그림은 필요한 자원이고, 빈 칸은 아직 모자란 것이다.<br>오른쪽 위 <b>일반</b>을 누를 때마다 2배속, 4배속으로 바뀐다.<br>상대 이름을 누르면 가진 카드 수가 나온다.', '끝내기');
-  else tell('단축키', '스페이스로 차례 종료, 1~5로 행동, 방향키와 엔터로 자리를 고른다. F를 누를 때마다 2배속, 4배속으로 바뀐다.<br>언제든 <b>H</b>를 누르면 전체 목록이 나온다.<br>게임에서는 꼭 필요한 것만 보인다. 상대 칸이나 <b>버튼 모두 보기</b>를 누르면 펼쳐진다.', '끝내기'); await click();
+  else tell('단축키', '스페이스로 차례 종료, 1~5로 행동, 방향키와 엔터로 자리를 고른다. F를 누를 때마다 2배속, 4배속으로 바뀐다.<br>언제든 <b>H</b>를 누르면 전체 목록이 나온다.<br>상대 이름을 누르면 가진 카드 수가 나온다.', '끝내기'); await click();
   box.innerHTML = '<h3>준비됐다</h3><p>처음이라면 쉬움을 권한다.</p><button class="btn main" data-next data-key="Space">쉬움으로 시작</button> <button class="btn" data-home data-key="Esc">타이틀로</button>';
   await new Promise((r) => { box.onclick = (ev) => { if (ev.target.closest('[data-home]')) location.reload(); if (ev.target.closest('[data-next]')) r(); }; });
   box.onclick = null; box.hidden = true; scene.refit(); document.body.classList.remove('tutoring'); ui.unfold(false); st.only = null; play(0);

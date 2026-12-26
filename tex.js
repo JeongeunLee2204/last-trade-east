@@ -91,14 +91,14 @@ export const RES_COLOR = ['#8fa58c', '#c0805c', '#8fb0ba', '#d0a950', '#a9b0b8']
 export const ICON_SRC = ['wood', 'clay', 'silk', 'grain', 'iron', 'boat'].map((n) => `assets/ui/${n}.png`); // paint/icons.py가 만든 그림. 마지막은 아무 자원이나 받는 교역소의 배
 export const tokenFace = (n, pip) => hi(192, 192, (x) => {
   const hot = n === 6 || n === 8, blob = (R0, c) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.2832, r = R0 + Math.sin(a * 5 + n) * 1.1 + Math.sin(a * 13 + n * 2) * 0.8; x.lineTo(96 + Math.cos(a) * r, 96 + Math.sin(a) * r); } x.fill(); };
-  blob(93, '#0d0a09'); blob(89, '#f1e4c6'); blob(77, hot ? '#86190d' : '#17120f'); x.fillStyle = '#f6e8c8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '400 112px "Song Myung", serif'; x.fillText(n, 96, 90);
+  blob(93, '#0d0a09'); blob(89, '#f1e4c6'); blob(77, hot ? '#86190d' : '#17120f'); x.fillStyle = '#f6e8c8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 104px "Pretendard Variable", sans-serif'; x.fillText(n, 96, 94);
   for (let i = 0; i < pip; i++) { x.beginPath(); x.arc(96 + (i - (pip - 1) / 2) * 15, 150, 5, 0, 7); x.fill(); }
 });
 export const portTag = (r, on) => hi(304, 112, (x, w, h) => {
   x.fillStyle = '#b8a682'; x.fillRect(0, 0, w, h); blots(x, w, h, 12, '84,60,32', 14, 70, 0.4); x.lineWidth = 1;
   for (let i = 0; i < 46; i++) { const y = R() * h; x.strokeStyle = `rgba(74,52,28,${R() * 0.22})`; x.beginPath(); x.moveTo(R() * w * 0.6, y); x.lineTo(w * (0.4 + R() * 0.6), y + (R() - 0.5) * 5); x.stroke(); }
   const e = x.createLinearGradient(0, 0, 0, h); e.addColorStop(0, 'rgba(30,18,8,.55)'); e.addColorStop(0.16, 'rgba(30,18,8,0)'); e.addColorStop(0.9, 'rgba(30,18,8,0)'); e.addColorStop(1, 'rgba(30,18,8,.35)'); x.fillStyle = e; x.fillRect(0, 0, w, h);
-  const any = r === 5, s = any ? '3:1' : '2:1', cx = any ? w / 2 : 74; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = `400 ${any ? 122 : 106}px "Song Myung", serif`; x.fillStyle = 'rgba(255,240,205,.55)'; x.fillText(s, cx + 2, h / 2 + 1.5); x.fillStyle = '#1c120b'; x.fillText(s, cx, h / 2 - 1);
+  const any = r === 5, s = any ? '3:1' : '2:1', cx = any ? w / 2 : 74; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = `800 ${any ? 104 : 88}px "Pretendard Variable", sans-serif`; x.fillStyle = 'rgba(255,240,205,.55)'; x.fillText(s, cx + 2, h / 2 + 7.5); x.fillStyle = '#1c120b'; x.fillText(s, cx, h / 2 + 5);
   if (!on) { x.fillStyle = 'rgba(22,15,10,.2)'; x.fillRect(0, 0, w, h); }
 });
 const portPic = {};
