@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>마지막 거래</title>
+<meta property="og:title" content="마지막 거래">
+<meta property="og:description" content="객주에 모인 의문의 전략가들과 벌이는 15분짜리 보드게임">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jeongeunlee2204.github.io/last-trade-east/">
+<meta property="og:image" content="https://jeongeunlee2204.github.io/last-trade-east/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%2314120e' stroke='%23ffc60a' stroke-width='3'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0}
+:root{--paper:#1c1a16;--ink:#ece3cd;--hot:#ffc60a;--fade:rgba(236,227,205,.3);--chalk:#ddd3bd;--dim:#a39a86}
+html,body{height:100%;overflow:hidden;background:#060605;color:var(--chalk);font:400 16px/1.45 "Noto Serif KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;user-select:none;word-break:keep-all}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:disabled{cursor:default}
+button:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+#stage,#hud{position:fixed;inset:0}
+#hud{pointer-events:none;zoom:var(--z,1)}
+#hud button,#panel,#ask{pointer-events:auto}
+#stage canvas{display:block}
+
+@keyframes say{from{opacity:0;transform:translateY(5px)}}
+
+.btn{padding:7px 13px;font-weight:700;border:1.5px solid var(--ink);color:var(--ink)}
+.btn:hover:not(:disabled){background:rgba(236,227,205,.14)}
+.btn:disabled{opacity:.35}
+.btn.main{background:var(--hot)!important;border-color:var(--hot);color:#1a1204}
+.btn.main:hover:not(:disabled){background:#ffd84f!important}
+
+#title,#end,#help,#menu{position:fixed;inset:0;display:grid;align-items:center;justify-items:start;padding:0 8vw;background:linear-gradient(90deg,rgba(4,4,3,.88),rgba(4,4,3,.55) 45%,rgba(4,4,3,.15))}
+#help,#menu{justify-items:center;background:rgba(4,4,3,.6);padding:0 20px}
+.menu h1{font-size:clamp(46px,6vw,84px);font-weight:800;letter-spacing:-.04em;line-height:1;margin-bottom:36px}
+.menu p{font-size:20px;color:#c2b8a2;margin:14px 0 44px}
+.menu nav{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.menu nav small{display:block;font-size:16px;font-weight:500;color:var(--dim);padding-left:26px;margin-top:2px}
+.menu nav .back{font-size:18px;margin-top:18px}.menu nav .back::before{width:34px}
+.sheet{width:min(430px,88vw);padding:34px 36px;background-size:cover}
+.sheet.wide{width:min(560px,92vw);max-height:94vh;overflow:auto}
+.sheet h1{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.sheet h2{font-size:30px;font-weight:800;margin-bottom:14px}
+.sheet h3{font-size:18px;font-weight:800;margin:4px 0 6px}
+.sheet p{font-size:17px;font-weight:500;margin:0 0 13px;line-height:1.6}
+.sheet h1+p{margin:14px 0 20px}
+.sheet table{width:100%;border-collapse:collapse;margin-bottom:22px;font-size:16px;font-weight:600}
+.sheet td{padding:6px 0;border-bottom:1px solid rgba(236,227,205,.3)}
+.sheet td:last-child{text-align:right;font-weight:800}
+.keys td:last-child{text-align:left;font-weight:600}
+.keys td:first-child{width:200px;white-space:nowrap}
+kbd{font:700 14px Pretendard,sans-serif;display:inline-block;min-width:26px;text-align:center;padding:2px 7px;margin-right:4px;border:1.5px solid var(--ink)}
+#end{animation:in .8s 1.4s backwards}
+@keyframes in{from{opacity:0}}
+.btn[data-key="Back"]::after{content:"←"}
+
+/* 자원 고르기 */
+#hand.picking{filter:none!important}
+.res.pickable{pointer-events:auto;cursor:pointer;outline:2px solid var(--hot);outline-offset:2px}
+@media (hover:hover){.res.pickable:hover{transform:translateY(-4px)}}
+.res .out{position:absolute;right:-6px;top:-24px;padding:1px 9px;background:var(--ink);color:#1a1204;font-weight:800;font-size:20px}
+.res .out:empty,.res .rate:empty{display:none}
+.res .rate{position:absolute;right:6px;top:3px;font-size:12px;font-weight:700;opacity:.65}
+
+
+@keyframes say{from{opacity:0}}
+
+#turn:empty{display:none}
+#turn b{font-weight:800}
+#turn .d{display:flex;align-items:center;gap:4px}
+#turn svg{width:25px;height:25px}
+#turn em{font-style:normal;font-weight:800;font-size:28px;line-height:1;margin-left:4px;min-width:20px;text-align:center}
+#turn em.seven{color:#ff8a70}
+.myturn #turn{background:#ffc60a;color:#1a1204}
+.myturn #turn em.seven{color:#a01808}
+#sub i{font-style:normal;font-weight:800}
+.theirs #hand{filter:brightness(.62)}
+
+#dev{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#dev button,#dev span{background:var(--paper);color:var(--ink);padding:6px 10px;font-size:15px;font-weight:700}
+#dev button:hover:not(:disabled){background:#2a2721}
+#dev button:not(:disabled){box-shadow:0 0 0 2px #ffc60a}
+#dev button:disabled{filter:brightness(.6)}
+
+#dock:has(>#panel:not([hidden])) #acts,#dock:has(>#ask:not([hidden])) #acts,#dock:has(>#ask:not([hidden])) #panel,#dock:has(>#panel:not([hidden])) #bar3,#dock:has(>#ask:not([hidden])) #bar3{display:none}
+#bar3{display:none}
+
+
+
+/* ── 화면 배치 ── 남의 것은 위쪽 띠 하나에, 내 것은 종이로 책상 위에. 크기는 --z 하나로 창에 맞춘다 */
+.sheet{background:var(--paper);color:var(--ink)}
+.menu nav button{font-size:29px;font-weight:800;text-align:left;padding:7px 14px 8px 0;color:#d8ceb6;transition:transform .12s}
+.menu nav button::before{content:attr(data-key);display:inline-block;width:30px;font-size:15px;font-weight:600;color:var(--dim)}
+.menu nav button:hover,.menu nav button:focus-visible{color:#ffc60a;transform:translateX(8px);outline:0}
+
+#band{position:absolute;left:0;right:0;top:0;height:50px;background:#1c1a16}
+#plates{position:absolute;left:0;top:0;width:426px;display:grid;grid-template-columns:repeat(3,auto);justify-content:start}
+.plate{position:relative}
+.plate .id{pointer-events:auto;cursor:pointer;height:50px;padding:0 14px 0 0;display:grid;grid-template-columns:auto auto;align-content:start;column-gap:12px;background:#1c1a16;color:#b9af9a}
+.plate .id:hover{color:#fff3d6}
+.plate.on .id,.plate.talk .id{color:#fff}
+.plate .n{grid-column:1/3;display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:10px;height:50px;font-weight:700;font-size:18px}
+.plate .v{min-width:46px;height:50px;padding:0 7px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 62%,#1c1a16);color:#fff;font-weight:800;font-size:20px}
+.plate.on .v{background:var(--c);color:#14100a}
+.plate .r,.plate .x{font-size:14px;font-weight:600;padding:6px 0 0 10px;color:#c2b8a2}
+.plate .x{padding-left:0}
+body:not(.fold-p) .plate .id{height:84px}
+.fold-p .plate .r,.fold-p .plate .x{display:none}
+#top{position:absolute;left:434px;right:196px;top:0;height:50px;display:flex}
+#turn{display:flex;align-items:center;gap:12px;padding:0 16px;white-space:nowrap;font-size:19px;background:color-mix(in srgb,var(--c) 45%,#14110d);color:#fff}
+#sub{flex:1;display:flex;align-items:center;padding:0 16px;font-size:17px;font-weight:600;line-height:1.25}
+#corner{position:absolute;right:0;top:0;height:50px;display:flex}
+#corner button{padding:0 20px;font-size:16px;font-weight:700;color:#c2b8a2}
+#corner button:hover{color:#fff3d6}
+#corner .on{background:#ffc60a;color:#1a1204}
+
+/* 대사는 늘 같은 자리. 이름표 색으로 누구 말인지 안다 */
+#talk{position:absolute;left:18px;bottom:120px;width:fit-content;max-width:270px;z-index:2;display:flex;align-items:flex-start;gap:8px;padding:7px 28px 7px 7px;background:#1c1a16;color:#f3ead4;font-size:15px;font-weight:600;line-height:22px;animation:say .2s}
+#hud:has(#dev>*) #talk{bottom:166px}
+#talk::before{content:attr(data-n);flex:none;padding:0 6px;font-size:13px;font-weight:800;background:var(--c);color:#14100a}
+#talk:empty,.tutoring #talk{display:none}
+
+#hand{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:5px;transition:filter .4s}
+.res{position:relative;isolation:isolate;width:80px;height:96px;padding:0 9px 3px;color:var(--ink);display:flex;align-items:flex-end;justify-content:space-between;background:var(--paper)}
+.res::before{content:"";position:absolute;inset:0 0 auto;height:46px;z-index:-1;background:var(--rc)}
+.res .t{font-size:15px;font-weight:700;padding-bottom:7px}
+.res .q{font-size:35px;font-weight:800;line-height:1.2}
+.res svg{position:absolute;left:0;right:0;top:8px;margin:auto;width:31px;height:31px;color:#17110a}
+.res.zero{filter:brightness(.42) saturate(.55)}
+#mine{position:absolute;left:18px;bottom:14px;width:300px}
+#score{position:relative;isolation:isolate;width:206px;height:96px;text-align:left;pointer-events:auto;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;padding:8px 16px 11px;color:var(--ink);background:var(--paper)}
+#score .v{font-size:42px;font-weight:800;line-height:1;white-space:nowrap}
+#score .v small{font-size:17px;font-weight:700}
+#score .k{font-size:14px;font-weight:700;line-height:1.3}
+#score .pips{grid-column:1/3;display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+#score .pips i{height:12px;border:1.5px solid var(--ink)}
+#score .pips .got{background:var(--hot);border-color:var(--hot)}
+#score:hover{background:#2a2721}
+#why{position:absolute;left:18px;bottom:122px;width:330px;z-index:4;padding:18px 18px 8px;background:var(--paper);color:var(--ink);pointer-events:auto;box-shadow:0 4px 22px #000}
+
+/* 가격표 한 장. 맨 아래는 뜯어내는 턴 종료 */
+#dock{position:absolute;right:18px;top:64px;bottom:14px;width:250px;display:flex;flex-direction:column;justify-content:flex-end}
+#acts{display:flex;flex-direction:column;transition:opacity .3s;background:var(--paper)}
+.act{height:54px;padding:0 15px;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:20px;white-space:nowrap;color:var(--ink);text-align:left}
+.act+.act{border-top:1.5px solid rgba(236,227,205,.28)}
+.act:disabled{color:rgba(236,227,205,.55)}
+.act .c{display:grid;grid-auto-flow:column;gap:3px;font-size:14px;font-weight:600}
+.act .c i{width:24px;height:24px;padding:3px;background:color-mix(in srgb,var(--rc) 85%,#fff);color:#17110a}
+.act .c i svg{display:block;width:100%;height:100%}
+/* 채워진 칸은 가진 재료, 빈 칸은 모자란 재료 */
+.act .c i.lack{background:none;color:rgba(236,227,205,.6);border:1.5px solid rgba(236,227,205,.4);padding:1.5px}
+.act.can:hover{background:rgba(236,227,205,.12)}
+.act.on,.act.on:hover{background:#ffc60a;color:#1a1204}
+.act.go,.act+.act.go{height:68px;justify-content:center;font-size:24px;border-top:1.5px solid rgba(236,227,205,.28)}
+.act.go:not(:disabled):hover{background:rgba(236,227,205,.12)}
+.act.go.hot:not(:disabled){background:#ffc60a;color:#1a1204}
+.fold-a .act.go:disabled{display:flex}
+.act.go.must:not(:disabled){font-size:18px;color:var(--ink)}
+#fold{display:none;align-self:flex-end;padding:6px 4px 8px;font-size:15px;font-weight:700;color:#d8ceb6;text-shadow:0 1px 3px #000;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+#fold:hover{color:#fff}
+.myturn:not(.tutoring) #dock:not(:has(>#panel:not([hidden]),>#ask:not([hidden]))) #fold{display:block}
+
+#tut{position:absolute;left:18px;top:102px;width:268px;z-index:3;background:var(--paper);color:var(--ink);padding:14px 16px;pointer-events:auto}
+
+#panel,#ask{background:var(--paper);color:var(--ink);padding:16px 14px;font-weight:700}
+#panel h2,.bar{font-size:18px;font-weight:800;line-height:1.3}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar .cnt{font-size:24px;white-space:nowrap}
+.tip{font-size:14px;font-weight:600;margin-top:4px;opacity:.8}
+.tiles{display:flex;gap:5px;margin-top:16px}
+.tile{position:relative;flex:1;height:52px;border:1.5px solid rgba(236,227,205,.55);background:color-mix(in srgb,var(--rc) 45%,#0000);display:grid;place-items:center}
+.tile svg{width:24px;height:24px;opacity:.8}
+.tile:hover:not(:disabled){background:rgba(236,227,205,.14)}
+.tile.got{background:var(--rc)}
+.tile:disabled{opacity:.3}
+.btns{display:grid;gap:7px;margin-top:14px}
+#dock .btn{padding:10px 12px;font-size:17px}
+#ask h2{font-size:19px;font-weight:800}
+#ask .io{display:grid;grid-template-columns:auto 1fr;gap:9px 12px;margin-top:12px;font-size:16px;align-items:start}
+#ask .io div{display:flex;flex-wrap:wrap;gap:6px}
+#ask .it{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 5px;background:color-mix(in srgb,var(--rc) 80%,#fff);font-weight:800}
+#ask .it svg{width:18px;height:18px}
+
+
+#tut small{font-weight:700;opacity:.6}
+#tut h3{font-size:20px;font-weight:800;margin:0 0 5px}
+#tut p{font-size:15px;line-height:1.5;margin-bottom:10px}
+#tut b{font-weight:800}
+
+#menu nav{display:grid;gap:8px;margin-bottom:0}
+#menu .btn{padding:12px 16px;font-size:18px;text-align:left}
+#menu .sheet{width:min(320px,88vw);padding:24px}
+
+/* ── 세로 화면 ── 상대는 위에 한 줄, 대사는 그 아래 한 자리, 버튼은 자원 아래 */
+.tall #turn svg{width:20px;height:20px}.tall #turn em{font-size:24px;margin-left:1px}
+.tall #sub{padding:0 10px;font-size:14px}
+.tall #tut h3{display:inline;margin-left:8px;font-size:18px}.tall #tut p{margin:4px 0 8px}
+.tall #dev{position:absolute;left:0;bottom:202px;width:calc(100vw/var(--z,1) - 24px);margin:0;flex-wrap:nowrap}
+.tall #panel,.tall #ask{min-height:100%;padding:10px 12px;position:absolute;left:0;right:0;bottom:0}
+.tall .tiles{margin-top:12px}.tall .tile{height:42px}
+.tall .btns{grid-auto-flow:column;grid-auto-columns:auto;margin-top:8px;gap:5px}
+.tall #dock .btn{padding:7px 6px;font-size:14px}
+.tall .tip{margin-top:0;font-size:12px}
+.tall #ask .io{margin-top:6px;gap:5px 10px;font-size:14px}
+.tall #title .menu h1{font-size:clamp(46px,13vw,84px)}
+/* 가로 화면에서 남의 턴에는 쓸 수 없는 버튼을 치워 인물이 보이게 한다 */
+body.theirs:not(.tall) #acts{opacity:0;pointer-events:none}
+/* 자원을 잃는 순간 */
+#hurt{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(190,16,4,.16) 30%,rgba(190,16,4,.78));box-shadow:inset 0 0 0 6px #ff2d12}
+#hurt.go{animation:hurt 1.5s both}
+@keyframes hurt{0%{opacity:0}25%{opacity:.9}60%{opacity:.75}100%{opacity:0}}
+/* 꼭 골라야 할 때 */
+.must #sub{color:#fff;font-weight:800}
+.must #sub.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+/* 접힌 화면: 지금 되는 버튼만 */
+.fold-a .act:disabled{display:none}
+.tall.fold-a .act:disabled{display:flex}
+.tall #hud #fold{display:none!important}
+#why h2{font-size:21px;font-weight:800;margin-bottom:6px}
+#why table{width:100%;border-collapse:collapse}
+#why td{padding:8px 0;border-top:1px solid rgba(236,227,205,.3);font-size:17px;font-weight:800}
+#why td:last-child{text-align:right;font-size:20px;white-space:nowrap}
+#why small{display:block;font-size:13px;font-weight:400;margin-top:2px;color:rgba(220,207,178,.78)}
+#why .none td{color:rgba(220,207,178,.7)}
+#why .none td small{color:rgba(220,207,178,.58)}
+
+.tall #band{height:96px}
+.tall #top{left:0;right:158px}
+.tall #turn{padding:0 11px;gap:8px;font-size:17px}
+.tall #corner button{padding:0 13px}
+.tall #plates{right:0;top:50px;width:auto;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch}
+.tall #band{height:0;background:none}
+.tall #top{left:50%;right:auto;top:12px;transform:translateX(-50%);width:124px;height:auto;flex-direction:column;align-items:stretch;background:var(--fr),var(--wood);box-shadow:0 8px 24px rgba(0,0,0,.78),0 0 0 1px #000}
+.tall #turn{padding:8px 8px 10px;flex-direction:column;align-items:center;gap:5px;font-size:14px;background:none!important}
+.tall #turn b{display:block;width:100%;text-align:center;padding:4px 0;font-size:14px;color:#e6d7b6}
+.tall.myturn #turn b{background:url(assets/ui/seal.png) 0 0/100% 100% no-repeat;color:#f3e4c2}
+.tall #turn .d{flex-wrap:nowrap;justify-content:center;gap:5px}
+.tall #turn svg{width:20px;height:20px}
+.tall #turn em{font-size:24px;margin-left:2px}
+.tall #sub{padding:5px 6px 7px;font-size:12px;text-align:center;justify-content:center;color:var(--dim);border-top:1px solid rgba(150,120,72,.3)}
+.tall #sub:empty{display:none}
+.tall #corner{top:12px;right:14px;height:32px;gap:6px}
+.tall #corner button{padding:0 12px;font-size:13px;background:rgba(18,14,11,.92);border:1px solid rgba(150,120,72,.5)}
+.tall #mine{left:14px;top:12px;bottom:auto;width:88px;height:auto}
+.tall #score{width:100%;height:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;gap:3px;background:var(--fr),var(--wood)!important;box-shadow:0 8px 20px rgba(0,0,0,.72),0 0 0 1px #000!important}
+.tall #score .v{font-size:24px;line-height:1;color:#f3e4c2}.tall #score .v small{font-size:13px;opacity:.75}.tall #score .k,.tall #score .pips{display:none}
+.tall #plates{left:auto;right:14px;top:50px;width:142px;grid-template-columns:1fr;gap:5px;justify-content:stretch}
+.tall .plate .n,.tall .plate .v,.tall .plate .id{height:36px}
+.tall .plate .id{padding:0 10px;background:var(--wood);box-shadow:0 4px 12px rgba(0,0,0,.65),inset 0 0 0 1px rgba(150,120,72,.42)}
+.tall .plate.on .id{box-shadow:0 4px 14px rgba(0,0,0,.75),inset 0 0 0 1px var(--c),inset 3px 0 0 0 var(--c)}
+.tall .plate .n{font-size:14px;gap:6px;padding-left:0;justify-content:space-between}
+.tall .plate .v{font-size:15px}
+.tall:not(.fold-p) .plate .id{height:54px}
+.tall #talk{left:14px;max-width:calc(100% - 28px);top:172px;bottom:auto!important}
+.tall #tut{left:14px;right:14px;top:170px;width:auto;padding:10px 14px}
+.tall #hand{left:14px;right:auto;bottom:14px;transform:none;flex-direction:column;gap:6px;align-items:stretch;width:176px}
+.tall .res{width:100%;height:44px;padding:0 12px 0 10px;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;border-radius:1px;border-left:4px solid var(--rc);transition:transform .16s ease,opacity .16s ease}
+.tall .res:not(.zero){transform:none}
+.tall .res.zero{display:none}
+.tall #hand.picking .res.zero{display:none}
+.tall .res::before{display:none}
+.tall .res svg{position:static;margin:0;width:28px;height:28px;flex:none}
+.tall .res .t{font-size:15px;font-weight:700;padding-bottom:0;margin-right:auto}
+.tall .res .q{font-size:20px;font-weight:700;line-height:1}
+.tall #dock{left:auto;right:14px;top:auto;bottom:14px;width:176px;height:auto;display:block}
+.tall #bar3{display:flex;flex-direction:column;gap:7px;height:auto}
+.tall #bar3 .act{position:relative;width:100%;height:54px;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:0 14px;font-size:18px;background:var(--wood);box-shadow:0 4px 14px rgba(0,0,0,.68),inset 0 0 0 1px rgba(150,120,72,.42);color:#e6d8ba}
+.tall #bar3 .b3-build::before,.tall #bar3 .b3-trade::before{display:none}
+.tall #bar3 .b3-build.can,.tall #bar3 .b3-trade.can{background:var(--wood);box-shadow:0 4px 14px rgba(0,0,0,.75),inset 0 0 0 1px rgba(220,207,178,.58);color:#f6ebd2}
+.tall #bar3 .b3-build.on{background:url(assets/ui/seal.png) 0 0/100% 100% no-repeat;box-shadow:none;color:#f3e4c2}
+.tall #bar3 .act:disabled{opacity:.38}
+.tall #bar3 .b3-build .dot{width:7px;height:7px;background:#d09a2c;display:inline-block}
+.tall #bar3 .act.go{height:60px;padding:4px 10px;font-size:18px;line-height:1.15;white-space:nowrap;text-align:center;color:#f3e4c2;background:url(assets/ui/seal.png) 0 0/100% 100% no-repeat!important;box-shadow:0 6px 16px rgba(0,0,0,.75),inset 0 0 0 1px rgba(243,228,194,.4)}
+.tall #bar3 .act.go:disabled{filter:grayscale(.65);opacity:.45}
+.tall #bar3 .act.go.must:not(:disabled){font-size:15px}
+.tall.build-open #hand{bottom:14px}
+.tall:has(#ask:not([hidden])) #dock{left:14px;right:14px;width:auto;height:auto;z-index:5}
+.tall:has(#ask:not([hidden])) #ask{position:static;min-height:0}
+.tall:has(#ask:not([hidden])) #hand{bottom:178px}
+.tall #acts{display:none;position:absolute;right:0;bottom:190px;width:264px;height:auto;z-index:4;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.tall.build-open #acts{display:grid}
+.tall #acts .act.plain,.tall #acts .act.go{display:none}
+.tall #acts .act{height:68px;font-size:16px;padding:8px;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:rgba(24,19,15,.92);box-shadow:inset 0 0 0 1px rgba(220,207,178,.2)}
+.tall #acts .act.can{background:rgba(48,38,26,.96);box-shadow:inset 0 0 0 1px rgba(220,207,178,.48)}
+.tall #acts .act em{display:none}
+.tall #acts .act .c{gap:3px;font-size:12px;justify-content:center}.tall #acts .act .c:empty{display:none}
+.tall #acts .act .c i{width:18px;height:18px;padding:0}.tall #acts .act .c i.lack{opacity:.38}
+.tall #fold{display:none!important}
+.tall #why{left:14px;right:14px;top:170px;bottom:auto;width:auto}
+.tall #title:not([hidden]){background:radial-gradient(circle at 35% 42%,rgba(8,6,5,.82),rgba(8,6,5,.58) 70%)}
+.tall .menu nav button::before,.touch .menu nav button::before{display:none}
+.tall .menu nav small,.touch .menu nav small{padding-left:0}
+body.theirs.tall #dock:not(:has(>#ask:not([hidden]),>#panel:not([hidden]))){opacity:.42;pointer-events:none}
+.sheet{scrollbar-width:thin;scrollbar-color:rgba(236,227,205,.5) transparent}
+#help .sheet{padding:20px 30px}
+#help td{padding:3px 0;font-size:15px}
+#help table{margin-bottom:12px}
+@media (pointer:coarse){html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none}}
+/* 주사위 결과 */
+#num{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:100px;font-weight:900;line-height:1;color:#fff6dc;text-shadow:0 0 22px #000,0 4px 0 #000;opacity:0;pointer-events:none}
+#num.seven{color:#ff6a4d}
+#num.go{animation:num .85s both}
+@keyframes num{0%{opacity:0;transform:scale(1.7)}16%,78%{opacity:1;transform:none}100%{opacity:0}}
+#haul{position:absolute;left:50%;top:31%;transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100% - 24px);padding:7px 16px 8px;background:rgba(28,26,22,.94);text-align:left;font-size:17px;font-weight:700;pointer-events:none;animation:in .15s}
+#haul div{display:inline-flex;align-items:center;gap:10px}
+#haul section{display:grid;justify-items:start;gap:4px}
+#haul .me+section{margin-top:5px}
+#haul b{padding:0 7px;background:var(--c);color:#14100a;font-weight:800;line-height:1.4}
+#haul i,#haul em{font-style:normal;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#haul svg{width:1.15em;height:1.15em;color:color-mix(in srgb,var(--rc) 65%,#fff)}
+#haul .me{font-size:30px;font-weight:800;color:#fff6dc;gap:14px}
+.tall #haul{top:32%}.tall #haul .me{font-size:28px}
+/* 손가락으로 쓰는 화면: 한 장 빼기 버튼을 따로 둔다 */
+.undo{display:none;height:40px;padding:0;background:#35312a;color:var(--ink);font-size:16px;font-weight:800}
+.undo:disabled{visibility:hidden}
+.touch .undo:not([hidden]),.tall .undo:not([hidden]){display:block}
+.res .undo{position:absolute;left:0;right:0;bottom:calc(100% + 5px);width:100%}
+.touch .res .out,.tall .res .out{top:46px;right:auto;left:6px;font-size:17px;padding:0 6px}
+.touch .res:has(.out:not(:empty)) .t,.tall .res:has(.out:not(:empty)) .t{visibility:hidden}
+.tall:has(#panel:not([hidden])) #dock,.tall:has(#hand.picking) #dock{left:14px;right:14px;width:auto;height:auto;min-height:0;z-index:6}
+.tall:has(#panel:not([hidden])) #panel{position:static;min-height:0;width:100%;padding:12px 14px;display:flex;flex-direction:column}
+.tall #hand.picking{left:14px;right:14px;width:auto;flex-direction:row;justify-content:center;gap:8px;align-items:flex-end;z-index:6}
+.tall #hand.picking .res{flex:0 1 82px;min-width:66px;width:auto;height:86px;padding:8px 6px 6px;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;border-left:0;border-top:3px solid var(--rc)}
+.tall #hand.picking .res svg{width:34px;height:34px;margin:0 auto auto}
+.tall #hand.picking .res .t{font-size:13px;font-weight:700;margin:0;visibility:visible!important}
+.tall #hand.picking .res .q{font-size:18px;font-weight:700}
+.tall #hand.picking .res .rate{top:4px;right:5px;font-size:11px;font-weight:700;color:#4a3722;opacity:.9}
+.tall #hand.picking .res .out{top:-22px;left:50%;right:auto;transform:translateX(-50%);font-size:14px;padding:1px 7px;white-space:nowrap}
+.tall #hand.picking .res .undo{position:absolute;top:-48px;left:0;right:0;width:100%;height:24px;font-size:11px;line-height:24px}
+.tall:has(#hand.picking) #dev{display:none}
+.tall #panel .tiles{margin-top:10px;gap:6px}
+.tall #panel .tile{height:54px}
+.tall #panel .btns{margin-top:10px}
+.tall #panel .deals{display:flex;gap:6px;flex-wrap:wrap}
+.tall #panel .deal{flex:1;min-width:64px;height:44px}
+.tall #panel .btn{height:44px;font-size:15px}
+.tall.rolling #tut{visibility:hidden}
+/* 거래: 받을 수 있는 자원만 켜지고, 아래 색점이 받아 줄 사람 */
+.tile{height:62px;align-content:center;gap:5px;background:var(--rc);color:#17110a;border:0}
+.tile svg{opacity:1}
+.tile:hover:not(:disabled),.tile.got{background:var(--rc);outline:3px solid var(--hot);outline-offset:1px}
+.tile:disabled{opacity:.22}
+.dots{display:flex;gap:4px;height:9px}.dots i{width:9px;height:9px;box-shadow:0 0 0 1.5px #17110a}
+.deals{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
+#dock .deal{background:var(--c);color:#14100a;border:0;font-weight:800;padding:10px 4px}
+.tall .btns:has(.deals){grid-template-columns:1fr auto}
+
+/* ══ 동양풍 겉모습 ══ 자리와 크기는 위의 원래 규칙 그대로. 색, 서체, 선만 바꾼다 */
+:root{--paper:#0e0b09;--ink:#dccfb2;--hot:#8f2519;--fade:rgba(220,207,178,.2);--chalk:#dccfb2;--dim:#9d9078;--line:rgba(220,207,178,.16)}
+html,body{font-family:"Noto Serif KR",serif;font-weight:400;background:#050403}
+.plate .v,.res .q,#score .v,#num,.menu h1,.sheet h1,#haul .me{font-family:"Song Myung",serif;font-weight:400!important;letter-spacing:0}
+.act,#turn,.plate .n,.menu nav button,.sheet h2,#panel h2,.bar,#why h2,#tut h3,#ask h2{font-family:"Noto Serif KR",serif;font-weight:600!important;letter-spacing:-.02em}
+.res .t,.btn,#corner button,.act .c,#haul,#haul b,#talk,#talk::before,#score .k,#sub,.plate .r,.plate .x,#turn b,.tip,#panel,#ask,#dev button,#dev span{font-weight:500}
+#band{background:linear-gradient(#0b0907 78%,rgba(11,9,7,0))}
+.plate .id{background:none;color:#cbbd9d}.plate .v{background:none!important;color:var(--ink)!important;font-size:25px;min-width:0;padding:0 2px 0 0}
+.plate .n{gap:8px;padding-left:12px;position:relative}.plate .n::before{content:"";order:3;width:6px;height:18px;background:var(--c)}
+.plate.on .id{color:#fff2d4}.plate.on::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:1px;background:var(--c)}
+#turn,.myturn #turn{background:none;color:var(--ink)}.theirs #turn{border:0}.myturn #turn{color:#f3e4c2;background:var(--hot)}.myturn #turn em.seven,#turn em.seven{color:#f0a184}
+#corner button{color:var(--dim);font-size:15px}#corner .on{background:var(--hot);color:#f3e4c2}
+.res{background:linear-gradient(rgba(14,11,9,.90),rgba(14,11,9,.97));box-shadow:inset 0 1px 0 var(--line)}.res::before{background:none}.res svg{color:var(--rc)}.res .t{color:var(--rc)}
+.res.pickable{outline:1px solid #c2422d}.res .out{color:#1a1204}
+#score,#acts,#panel,#ask,#why,#tut{background:rgba(14,11,9,.95);box-shadow:inset 0 0 0 1px var(--line)}
+#score .pips i{border:0;background:rgba(220,207,178,.16);height:3px!important}#score .pips .got{background:#c2422d}
+.act{font-size:21px}
+.act .c i,.act .c i.lack{background:none;border:0;color:var(--rc);padding:1px!important}.act .c i.lack{opacity:.32}
+.act.on,.act.on:hover{background:var(--hot);color:#f3e4c2}.act.on .c i{color:#f3e4c2}
+.act.go.hot:not(:disabled),.tall .act.go.hot:not(:disabled){background:var(--hot);color:#f3e4c2;box-shadow:inset 0 0 0 3px var(--hot),inset 0 0 0 4px rgba(243,228,194,.6)}
+.btn{border:1px solid rgba(220,207,178,.5)}.btn.main{color:#f3e4c2}.btn.main:hover:not(:disabled){background:#a83222!important}
+.tile,.tile.got{background:rgba(220,207,178,.07);color:var(--rc);box-shadow:inset 0 0 0 1px var(--line)}.tile:hover:not(:disabled),.tile.got{background:rgba(220,207,178,.16);outline:1px solid #c2422d}.dots i{box-shadow:none}
+#ask .it{background:none;color:var(--rc);padding-left:0}#dock .deal{font-weight:400}
+#dev button:not(:disabled){box-shadow:inset 0 0 0 1px #c2422d}
+#talk,#haul{background:rgba(14,11,9,.93);color:#ecdfc2;box-shadow:inset 0 0 0 1px var(--line)}#haul svg{color:var(--rc)}#haul .me{font-family:"Song Myung",serif;font-weight:400}
+#num{color:#f3e4c2;font-size:120px}#num.seven{color:#d8482f}
+.menu nav button:hover,.menu nav button:focus-visible{color:#e0563c}
+#title .menu h1{font-size:clamp(50px,14vw,92px)}
+.theirs #hand{filter:brightness(.75)}
+
+/* ══ 가로 화면: 위아래 얇은 띠 ══ 위에는 차례·점수·주사위 한 줄, 아래에는 자원과 버튼 한 줄 */
+body:not(.tall) #band{height:46px;background:linear-gradient(rgba(8,6,5,.9),rgba(8,6,5,.55) 70%,rgba(8,6,5,0))}
+body:not(.tall) #hud::before{content:"";position:absolute;left:0;right:0;bottom:0;height:52px;background:linear-gradient(rgba(8,6,5,.78),rgba(8,6,5,.94))}
+body:not(.tall) #top{left:0;right:150px;height:42px}
+body:not(.tall) #turn,body:not(.tall).myturn #turn{background:none;padding:0 0 0 16px;font-size:20px}
+body:not(.tall) #turn .d{position:absolute;left:462px}body:not(.tall) #turn svg{width:20px;height:20px}body:not(.tall) #turn em{font-size:21px}
+body:not(.tall) #sub{position:absolute;left:570px;right:0;top:0;height:42px;font-size:15px}
+body:not(.tall) #plates{left:150px;width:auto;gap:16px}
+body:not(.tall) .plate .id{height:42px;padding:0}body:not(.tall):not(.fold-p) .plate .id{height:74px;background:rgba(8,6,5,.86)}
+body:not(.tall) .plate .n{height:42px;font-size:15px;gap:5px;padding:0}body:not(.tall) .plate .v{height:42px;font-size:16px;padding:0}body:not(.tall) .plate .n::before{width:10px;height:10px;margin-right:2px}
+body:not(.tall) .plate.on::after{left:0;right:0;bottom:4px}body:not(.tall) .plate .r{padding-left:0}
+body:not(.tall) #corner{height:42px}body:not(.tall) #corner button{padding:0 12px}
+body:not(.tall) #mine{left:16px;bottom:0;width:130px}
+body:not(.tall) #score{width:124px;height:52px;padding:0;background:none;box-shadow:none;column-gap:9px}body:not(.tall) #score .v{font-size:25px}body:not(.tall) #score .v small{font-size:14px}body:not(.tall) #score .k{font-size:12px}body:not(.tall) #score .pips{display:none}
+body:not(.tall) #dev{position:absolute;left:0;bottom:60px;width:300px;margin:0}
+body:not(.tall) #hand{left:150px;bottom:0;transform:none;gap:15px}
+body:not(.tall) .res{width:auto;height:52px;padding:0;gap:5px;align-items:center;background:none;box-shadow:none}
+body:not(.tall) .res svg{position:static;margin:0;width:17px;height:17px}body:not(.tall) .res .t{padding:0;color:var(--ink)}body:not(.tall) .res .q{font-size:23px}
+body:not(.tall) .res .rate{right:0;top:-2px}
+body:not(.tall) #dock{right:12px;top:auto;bottom:7px;width:566px;display:block}
+body:not(.tall) #acts{flex-direction:row;gap:6px;background:none;box-shadow:none}body.theirs:not(.tall) #acts{opacity:.9}
+body:not(.tall) .act,body:not(.tall) .act+.act.go,body:not(.tall).fold-a .act:disabled{display:flex;flex:1;height:38px;padding:0 4px;flex-direction:column;justify-content:center;align-items:center;gap:1px;font-size:16px;line-height:1.1;background:rgba(24,19,15,.9);border:1px solid rgba(220,207,178,.24)}
+body:not(.tall) .act.go.must:not(:disabled){font-size:14px}body:not(.tall) .act.on,body:not(.tall) .act.go.hot:not(:disabled){background:var(--hot)}body:not(.tall) .act.can:hover{background:rgba(70,56,42,.95)}
+body:not(.tall) .act .c{gap:2px;font-size:10px}body:not(.tall) .act .c i{width:13px;height:13px;padding:0!important}body:not(.tall) .act .c:empty,body.theirs:not(.tall) .act .c{display:none}
+body:not(.tall) #fold{display:none!important}
+body:not(.tall) #panel,body:not(.tall) #ask{position:absolute;right:0;bottom:52px;width:272px}
+body:not(.tall) #talk{left:16px;bottom:64px}body:not(.tall) #hud:has(#dev>*) #talk{bottom:104px}body:not(.tall) #why{left:16px;bottom:62px}
+.tutoring #menu [data-c=again]{display:none}
+
+/* ══ 장식 조각 ══ paint/ui.py와 paint/icons.py가 만든 그림. 자리와 크기는 그대로 두고 바탕, 테두리, 그림만 바꾼다 */
+:root{--brass:rgba(150,120,72,.62);--wood:url(assets/ui/lacquer.png) 0 0/256px;
+--fr:url(assets/ui/c_tl.png) 0 0/20px no-repeat,url(assets/ui/c_tr.png) 100% 0/20px no-repeat,url(assets/ui/c_bl.png) 0 100%/20px no-repeat,url(assets/ui/c_br.png) 100% 100%/20px no-repeat,
+linear-gradient(var(--brass),var(--brass)) 50% 3px/calc(100% - 38px) 1px no-repeat,linear-gradient(var(--brass),var(--brass)) 50% calc(100% - 3px)/calc(100% - 38px) 1px no-repeat,linear-gradient(var(--brass),var(--brass)) 3px 50%/1px calc(100% - 38px) no-repeat,linear-gradient(var(--brass),var(--brass)) calc(100% - 3px) 50%/1px calc(100% - 38px) no-repeat;
+--seal:url(assets/ui/seal.png) 0 0/100% 100% no-repeat}
+#score,#panel,#ask,#why,#tut,.sheet{background:var(--fr),var(--wood);box-shadow:0 0 0 1px #000}
+#score:hover{background:var(--fr),var(--wood)}
+#acts{background:var(--wood);box-shadow:0 0 0 1px #000,inset 0 0 0 1px var(--brass)}
+.act{position:relative}.tall .act{box-shadow:0 0 0 .5px rgba(150,120,72,.4)}
+.act em{display:none}.tall .act em{display:block;position:absolute;right:7px;top:4px;width:34px;height:34px;background:50%/contain no-repeat}
+.act:disabled em{opacity:.34;filter:grayscale(.6)}
+.act .c i.lack{opacity:.52;filter:grayscale(.45)}.tall .act .c i{padding:0!important}
+.act.on,.act.on:hover,.act.go.hot:not(:disabled),.tall .act.go.hot:not(:disabled),.btn.main,.btn.main:hover:not(:disabled),#corner .on,.myturn #turn,body:not(.tall) .act.on,body:not(.tall) .act.go.hot:not(:disabled){background:var(--seal)!important;box-shadow:none;border-color:transparent}
+body:not(.tall).myturn #turn{background:none!important}
+.btn.main:disabled{filter:grayscale(.7)}
+.btn{background:var(--wood);border:1px solid var(--brass);box-shadow:inset 0 0 0 2px #0c0907,inset 0 0 0 3px rgba(150,120,72,.28)}.btn:hover:not(:disabled){background:var(--wood);border-color:#c4a366;color:#f3e4c2}
+.res{background:linear-gradient(var(--rc),var(--rc)) 50% 0/100% 2px no-repeat,var(--wood);box-shadow:0 0 0 1px #000,inset 0 0 0 1px rgba(150,120,72,.34)}
+.tall .res svg{width:28px;height:28px}
+.tall .res:not(.zero){background:url(assets/ui/hanji_strip.png) 0 0/100% 100% no-repeat;box-shadow:0 4px 12px rgba(0,0,0,.62);border-left:4px solid var(--rc);position:relative}
+.tall .res:not(.zero)::after{display:none}
+.tall #hand.picking .res:not(.zero){background:url(assets/ui/hanji_card.png) 0 0/100% 100% no-repeat;border-left:0;border-top:4px solid var(--rc);box-shadow:0 6px 14px rgba(0,0,0,.7)}
+.tall #hand.picking .res:not(.zero)::after{display:none}
+.tall .res:not(.zero) .t,.tall .res:not(.zero) .q{color:#110b06}
+.tall .res.pickable{box-shadow:0 0 0 2px #c2422d,0 6px 14px rgba(0,0,0,.75)}
+.tall #acts,.tall #panel,.tall #why,.tall #tut,.tall #ask{background:var(--fr),var(--wood);box-shadow:0 10px 28px rgba(0,0,0,.8),0 0 0 1px #000}
+.tile,.tile.got{background:var(--wood);box-shadow:inset 0 0 0 1px var(--brass)}.tall .tile svg{width:32px;height:32px}.tile:disabled{opacity:.3;filter:grayscale(.7)}
+.plate .n::before,body:not(.tall) .plate .n::before{width:15px;height:20px;background:var(--c);-webkit-mask:url(assets/ui/flag.png) 50%/contain no-repeat;mask:url(assets/ui/flag.png) 50%/contain no-repeat}
+.plate.on::after{height:5px;-webkit-mask:url(assets/ui/brush.png) 0 0/100% 100%;mask:url(assets/ui/brush.png) 0 0/100% 100%}
+#score .pips i,.tall #score .pips i{height:8px!important;-webkit-mask:url(assets/ui/brush.png) 0 0/100% 100%;mask:url(assets/ui/brush.png) 0 0/100% 100%}
+#talk,#haul{background:linear-gradient(var(--brass),var(--brass)) 0 2px/100% 1px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 calc(100% - 2px)/100% 1px no-repeat,var(--wood);box-shadow:0 0 0 1px #000}
+#haul svg{width:1.5em;height:1.5em}#ask .it svg{width:26px;height:26px}
+#dev button,#dev span,.undo{background:var(--wood);box-shadow:inset 0 0 0 1px var(--brass)}
+body:not(.tall) #score{background:none;box-shadow:none}body:not(.tall) #acts{background:none;box-shadow:none}
+body:not(.tall) .res{background:none;box-shadow:none}body:not(.tall) .res svg{width:25px;height:25px}
+body:not(.tall) .act{background:var(--wood);border-color:var(--brass)}body:not(.tall) .act .c i{width:15px;height:15px}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud" hidden>
+  <div id="band"></div>
+  <div id="plates"></div>
+  <div id="top"><div id="turn"></div><div id="sub"></div></div>
+  <div id="corner"></div>
+  <div id="talk" class="say"></div>
+  <div id="tut" hidden></div>
+  <div id="hand"></div>
+  <div id="mine"><div id="dev"></div><button id="score" title="점수 내역"></button></div>
+  <div id="why" hidden></div>
+  <div id="dock"><button id="fold"></button><div id="acts"></div><div id="bar3"></div><div id="panel" hidden></div><div id="ask" hidden></div></div>
+  <div id="num"></div>
+  <div id="haul" hidden></div>
+  <div id="hurt"></div>
+  <div id="splash"></div>
+</div>
+<div id="title"><div class="menu"><h1>마지막 거래</h1><p>불러오는 중</p></div></div>
+<div id="end" hidden></div>
+<div id="menu" hidden></div>
+<div id="help" hidden></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script><script type="module" src="main.js"></script>
+</body>
+</html>
