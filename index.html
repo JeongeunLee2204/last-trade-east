@@ -8,10 +8,10 @@
 <meta property="og:description" content="객주에 모인 의문의 전략가들과 벌이는 15분짜리 보드게임">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jeongeunlee2204.github.io/last-trade-east/">
-<meta property="og:image" content="https://jeongeunlee2204.github.io/last-trade-east/og.jpg">
+<meta property="og:image" content="https://jeongeunlee2204.github.io/last-trade-east/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%2314120e' stroke='%23ffc60a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%23140f0b' stroke='%23c4a366' stroke-width='3'/%3E%3C/svg%3E">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>*{box-sizing:border-box;margin:0}
 :root{--font:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;--paper:#1c1a16;--ink:#ece3cd;--hot:#ffc60a;--fade:rgba(236,227,205,.3);--chalk:#ddd3bd;--dim:#a39a86}
@@ -48,11 +48,11 @@ button:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
 .sheet p{font-size:17px;font-weight:500;margin:0 0 13px;line-height:1.6}
 .sheet h1+p{margin:14px 0 20px}
 .sheet table{width:100%;border-collapse:collapse;margin-bottom:22px;font-size:16px;font-weight:600}
-.sheet td{padding:6px 0;border-bottom:1px solid rgba(236,227,205,.3)}
+.sheet td{padding:7px 0;border-bottom:1px solid rgba(150,120,72,.3)}
 .sheet td:last-child{text-align:right;font-weight:800}
 .keys td:last-child{text-align:left;font-weight:600}
 .keys td:first-child{width:200px;white-space:nowrap}
-kbd{font:700 14px var(--font);display:inline-block;min-width:26px;text-align:center;padding:2px 7px;margin-right:4px;border:1.5px solid var(--ink)}
+kbd{font:700 14px var(--font);display:inline-block;min-width:26px;text-align:center;padding:2px 7px;margin-right:4px;border:1px solid var(--brass);background:rgba(150,120,72,.14);color:#f3e4c2}
 #end{animation:in .8s 1.4s backwards}
 @keyframes in{from{opacity:0}}
 .btn[data-key="Back"]::after{content:"←"}
@@ -220,7 +220,7 @@ body.theirs:not(.tall) #acts{opacity:0;pointer-events:none}
 .tall #hud #fold{display:none!important}
 #why h2{font-size:21px;font-weight:800;margin-bottom:6px}
 #why table{width:100%;border-collapse:collapse}
-#why td{padding:8px 0;border-top:1px solid rgba(236,227,205,.3);font-size:17px;font-weight:800}
+#why td{padding:8px 0;border-top:1px solid rgba(150,120,72,.3);font-size:17px;font-weight:800}
 #why td:last-child{text-align:right;font-size:20px;white-space:nowrap}
 #why small{display:block;font-size:13px;font-weight:400;margin-top:2px;color:rgba(220,207,178,.78)}
 #why .none td{color:rgba(220,207,178,.7)}
@@ -303,15 +303,17 @@ body.theirs.tall #dock:not(:has(>#ask:not([hidden]),>#panel:not([hidden]))){opac
 #num.seven{color:#ff6a4d}
 #num.go{animation:num .85s both}
 @keyframes num{0%{opacity:0;transform:scale(1.7)}16%,78%{opacity:1;transform:none}100%{opacity:0}}
-#haul{position:absolute;left:50%;top:31%;transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100% - 24px);padding:7px 16px 8px;background:rgba(28,26,22,.94);text-align:left;font-size:17px;font-weight:700;pointer-events:none;animation:in .15s}
-#haul div{display:inline-flex;align-items:center;gap:10px}
-#haul section{display:grid;justify-items:start;gap:4px}
-#haul .me+section{margin-top:5px}
-#haul b{padding:0 7px;background:var(--c);color:#14100a;font-weight:800;line-height:1.4}
-#haul i,#haul em{font-style:normal;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-#haul svg{width:1.15em;height:1.15em;color:color-mix(in srgb,var(--rc) 65%,#fff)}
-#haul .me{font-size:30px;font-weight:800;color:#fff6dc;gap:14px}
-.tall #haul{top:32%}.tall #haul .me{font-size:28px}
+#haul{position:absolute;left:50%;top:31%;transform:translateX(-50%);z-index:3;width:max-content;min-width:210px;max-width:calc(100% - 28px);padding:10px 16px 10px 22px;background:linear-gradient(178deg,rgba(206,190,158,.97),rgba(182,162,126,.96));color:#16100a;border:1px solid rgba(46,32,18,.7);box-shadow:0 12px 30px rgba(0,0,0,.8),inset 0 0 0 3px rgba(70,50,28,.16),inset 0 2px 0 0 #8c2013,inset 0 -2px 0 0 #8c2013;text-align:left;font-size:17px;font-weight:700;pointer-events:none;animation:in .15s}
+#haul::before{content:"";position:absolute;left:10px;top:6px;bottom:6px;width:1px;background:rgba(140,32,19,.55)}
+#haul div{display:flex;align-items:center;gap:10px;padding:3px 0}
+#haul section{display:grid;justify-items:stretch;gap:0;width:100%}
+#haul section div{border-top:1px solid rgba(72,48,28,.22);padding:5px 0 3px}
+#haul .me+section{margin-top:4px}
+#haul b{padding:2px 8px;background:var(--c);color:#140d07;font-weight:700;line-height:1.35;border:1px solid rgba(24,16,10,.32);font-size:14px}
+#haul i,#haul em{font-style:normal;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:#16100a}
+#haul svg{width:1.3em;height:1.3em;color:color-mix(in srgb,var(--rc) 75%,#140d07)}
+#haul .me{font-size:22px;font-weight:700;color:#140d07;gap:10px;padding-bottom:4px}
+.tall #haul{top:35%}.tall:has(#talk:not(:empty)) #haul{top:44%}.tall #haul .me{font-size:22px}
 /* 손가락으로 쓰는 화면: 한 장 빼기 버튼을 따로 둔다 */
 .undo{display:none;height:40px;padding:0;background:#35312a;color:var(--ink);font-size:16px;font-weight:800}
 .undo:disabled{visibility:hidden}
@@ -371,7 +373,7 @@ html,body{font-family:var(--font);font-weight:400;background:#050403}
 .tile,.tile.got{background:rgba(220,207,178,.07);color:var(--rc);box-shadow:inset 0 0 0 1px var(--line)}.tile:hover:not(:disabled),.tile.got{background:rgba(220,207,178,.16);outline:1px solid #c2422d}.dots i{box-shadow:none}
 #ask .it{background:none;color:var(--rc);padding-left:0}#dock .deal{font-weight:400}
 #dev button:not(:disabled){box-shadow:inset 0 0 0 1px #c2422d}
-#talk,#haul{background:rgba(14,11,9,.93);color:#ecdfc2;box-shadow:inset 0 0 0 1px var(--line)}#haul svg{color:var(--rc)}#haul .me{font-weight:700}
+#talk{background:rgba(14,11,9,.93);color:#ecdfc2;box-shadow:inset 0 0 0 1px var(--line)}#haul .me{font-weight:700}
 #num{color:#f3e4c2;font-size:120px}#num.seven{color:#d8482f}
 .menu nav button:hover,.menu nav button:focus-visible{color:#e0563c}
 #title .menu h1{font-size:clamp(50px,14vw,92px)}
@@ -435,8 +437,8 @@ body:not(.tall).myturn #turn{background:none!important}
 .plate .n::before,body:not(.tall) .plate .n::before{width:15px;height:20px;background:var(--c);-webkit-mask:url(assets/ui/flag.png) 50%/contain no-repeat;mask:url(assets/ui/flag.png) 50%/contain no-repeat}
 .plate.on::after{height:5px;-webkit-mask:url(assets/ui/brush.png) 0 0/100% 100%;mask:url(assets/ui/brush.png) 0 0/100% 100%}
 #score .pips i,.tall #score .pips i{height:8px!important;-webkit-mask:url(assets/ui/brush.png) 0 0/100% 100%;mask:url(assets/ui/brush.png) 0 0/100% 100%}
-#talk,#haul{background:linear-gradient(var(--brass),var(--brass)) 0 2px/100% 1px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 calc(100% - 2px)/100% 1px no-repeat,var(--wood);box-shadow:0 0 0 1px #000}
-#haul svg{width:1.5em;height:1.5em}#ask .it svg{width:26px;height:26px}
+#talk{background:linear-gradient(var(--brass),var(--brass)) 0 2px/100% 1px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 calc(100% - 2px)/100% 1px no-repeat,var(--wood);box-shadow:0 0 0 1px #000}
+#haul svg{width:1.35em;height:1.35em}#ask .it svg{width:26px;height:26px}
 #dev button,#dev span,.undo{background:var(--wood);box-shadow:inset 0 0 0 1px var(--brass)}
 body:not(.tall) #score{background:none;box-shadow:none}body:not(.tall) #acts{background:none;box-shadow:none}
 body:not(.tall) .res{background:none;box-shadow:none}body:not(.tall) .res svg{width:25px;height:25px}
@@ -461,8 +463,8 @@ body:not(.tall) .act{background:var(--wood);border-color:var(--brass)}body:not(.
 .tall #hand.picking .res .undo{font-size:17px;height:30px;line-height:30px;top:-58px}
 .tall #why small{font-size:16px}.tall #why td{font-size:19px}.tall #tut p{font-size:18px}.tall #tut small{font-size:16px}
 /* 가진 책략 카드: 자원과 버튼 사이의 빈 자리에 아래부터 쌓는다 */
-.tall #dev{position:fixed;left:200px;right:200px;top:auto;bottom:14px;width:auto;flex-flow:column nowrap;gap:6px}
-.tall #dev button,.tall #dev span{min-height:44px;padding:0 4px;display:grid;place-items:center;font-size:17px;white-space:nowrap}
+.tall #dev{position:fixed;left:196px;right:196px;top:auto;bottom:14px;width:auto;flex-flow:column nowrap;gap:6px}
+.tall #dev button,.tall #dev span{min-height:44px;padding:0 6px;display:grid;place-items:center;font-size:15px;white-space:nowrap}
 body:not(.tall) #score .k{font-size:13px}body:not(.tall) .act .c{font-size:12px}body:not(.tall) .res .rate{font-size:13px}
 body:not(.tall) #sub{font-size:17px}body:not(.tall) .plate .n{font-size:16px}body:not(.tall) .plate .v{font-size:17px}
 body:not(.tall) .act{font-size:17px}body:not(.tall) .act.go.must:not(:disabled){font-size:16px}body:not(.tall) #corner button{font-size:16px}
@@ -471,7 +473,7 @@ body:not(.tall) .act{font-size:17px}body:not(.tall) .act.go.must:not(:disabled){
 .tall:has(#panel:not([hidden])) #hand:not(.picking),.tall:has(#panel:not([hidden]),#ask:not([hidden])) #dev{visibility:hidden}
 .tall:has(#ask:not([hidden])) #hand{bottom:214px}
 #title .menu h1{font-size:clamp(40px,min(14vw,18vh),92px)}
-.tall:not(.fold-p) .plate .id{height:62px}.tall .plate .r,.tall .plate .x{padding:0}.tall:not(.fold-p) #talk{top:262px}
+.tall:not(.fold-p) .plate .id{height:62px}.tall .plate .r,.tall .plate .x{padding:0}.tall:not(.fold-p) #talk,.tall:not(.fold-p) #why,.tall:not(.fold-p) #tut{top:258px}
 /* 눕힌 휴대폰: --z가 약 0.7이라 글씨를 더 키운다 */
 @media (max-height:500px) and (min-aspect-ratio:23/20){
 .menu h1{margin-bottom:18px}.menu nav button{font-size:24px;padding:5px 14px 5px 0}.menu nav .back{margin-top:6px}

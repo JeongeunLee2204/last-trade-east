@@ -196,7 +196,7 @@ async function finish() {
   const [again, home] = el.querySelectorAll('button'); again.onclick = async () => { el.hidden = true; await scene.recast(); ui.meet(); play(); }; home.onclick = () => location.reload();
 }
 
-Promise.all([document.fonts.load('800 40px "Pretendard Variable"', '0123456789:'), document.fonts.load('600 16px "Pretendard Variable"', '차례')]).catch(() => {}).then(() => {
+Promise.all([document.fonts.load('700 40px "Noto Serif KR"', '0123456789:'), document.fonts.load('600 16px "Noto Serif KR"', '차례')]).catch(() => {}).then(() => {
   let again = null; try { again = JSON.parse(sessionStorage.getItem('again')); sessionStorage.removeItem('again'); } catch {} // 메뉴의 다시하기로 돌아온 경우
   if (again) { clock.speed = again.speed; if (again.mute) audio.toggle(); }
   ui = createUI(scene);

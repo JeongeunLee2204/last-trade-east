@@ -10,6 +10,7 @@ export const TRAIT = {
   lady: [2, 3, 3, 3, 4],    // 연화: 교역형 균형
   shadow: [3, 1, 2, 5, 2],  // 묵영: 책략형 극단
   ronin: [3, 3, 2, 4, 3],   // 쿠로: 책략형 균형
+  chowon: [5, 3, 2, 2, 2],  // 타르구: 초원 공격형
 };
 const at = (n, list) => list[n - 1];
 const make = ([a, x, c, d, t]) => {

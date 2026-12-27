@@ -90,9 +90,21 @@ export const metal = (base = '#4b4a46', rust = 40) => tex(512, 512, (x, w, h) =>
 export const RES_COLOR = ['#8fa58c', '#c0805c', '#8fb0ba', '#d0a950', '#a9b0b8'];
 export const ICON_SRC = ['wood', 'clay', 'silk', 'grain', 'iron', 'boat'].map((n) => `assets/ui/${n}.png`); // paint/icons.py가 만든 그림. 마지막은 아무 자원이나 받는 교역소의 배
 export const tokenFace = (n, pip) => hi(192, 192, (x) => {
-  const hot = n === 6 || n === 8, blob = (R0, c) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.2832, r = R0 + Math.sin(a * 5 + n) * 1.1 + Math.sin(a * 13 + n * 2) * 0.8; x.lineTo(96 + Math.cos(a) * r, 96 + Math.sin(a) * r); } x.fill(); };
-  blob(93, '#0d0a09'); blob(89, '#f1e4c6'); blob(77, hot ? '#86190d' : '#17120f'); x.fillStyle = '#f6e8c8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 104px "Pretendard Variable", sans-serif'; x.fillText(n, 96, 94);
-  for (let i = 0; i < pip; i++) { x.beginPath(); x.arc(96 + (i - (pip - 1) / 2) * 15, 150, 5, 0, 7); x.fill(); }
+  const hot = n === 6 || n === 8;
+  const blob = (R0, c, s = 0) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.2832, r = R0 + Math.sin(a * 5 + n + s) * 1.2 + Math.sin(a * 11 + n * 2) * 0.9; x.lineTo(96 + Math.cos(a) * r, 96 + Math.sin(a) * r); } x.fill(); };
+  blob(94, '#0c0907');
+  blob(88, hot ? '#8d1d12' : '#efe3c8', 1);
+  x.save(); x.beginPath(); x.arc(96, 96, 87, 0, 7); x.clip();
+  blots(x, 192, 192, hot ? 10 : 8, hot ? '55,10,6' : '155,134,102', 12, 48, hot ? 0.28 : 0.22);
+  grain(x, 192, 192, 10);
+  x.restore();
+  x.strokeStyle = hot ? 'rgba(247,234,208,.48)' : 'rgba(24,18,12,.36)'; x.lineWidth = 2.2;
+  x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.2832, r = 80 + Math.sin(a * 7 + n) * 0.7; i ? x.lineTo(96 + Math.cos(a) * r, 96 + Math.sin(a) * r) : x.moveTo(96 + Math.cos(a) * r, 96 + Math.sin(a) * r); } x.closePath(); x.stroke();
+  x.fillStyle = hot ? '#f8ecd2' : '#120d09';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `700 ${n >= 10 ? 94 : 108}px "Noto Serif KR", serif`;
+  x.fillText(n, 96, 88);
+  for (let i = 0; i < pip; i++) { x.beginPath(); x.arc(96 + (i - (pip - 1) / 2) * 16, 148, 5.4, 0, 7); x.fill(); }
 });
 export const portTag = (r, on) => hi(304, 112, (x, w, h) => {
   x.fillStyle = '#b8a682'; x.fillRect(0, 0, w, h); blots(x, w, h, 12, '84,60,32', 14, 70, 0.4); x.lineWidth = 1;

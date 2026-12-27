@@ -6,8 +6,11 @@ const TALL = 2.34;
 const SIDE = { idle: 'side', card: 'side', thinking: 'thinking', happy: 'front', angry: 'front', win: 'front', lose: 'thinking', front: 'front', left: 'side<', right: 'side>' };
 const SHEET = { san: {
   pose: { front: { src: 'assets/seonbi_front.png', cx: 430, top: 100, m: 0.00172, see: 0, sink: [900, 1105] }, side: { src: 'assets/seonbi_side.png', cx: 426, top: 70, m: 0.00205, see: 1, hand: [600, 520], over: [[300, 480], [470, 480], [520, 490], [575, 415], [675, 415], [650, 520], [600, 566], [531, 571], [531, 640], [520, 657], [501, 669], [478, 675], [450, 671], [420, 663], [300, 640]], hem: [[530, 638], [519, 656], [500, 668], [478, 674], [450, 670], [420, 662], [380, 654], [300, 639]], mend: [[380, 636], [447, 638], [454, 650], [454, 682], [380, 682]] }, thinking: { src: 'assets/seonbi_thinking.png', cx: 420, top: 91, m: 0.00205, see: 1, pull: 0.06 } },
-  state: SIDE } };
-const MID = Object.fromEntries(Object.keys(SIDE).map((k) => [k, 'front'])); SHEET.san.mid = MID;
+  state: SIDE },
+  chowon: {
+    pose: { front: { src: 'assets/chowon_front.png', cx: 432, top: 105, m: 0.00172, see: 0, sink: [920, 1135] }, side: { src: 'assets/chowon_side.png', cx: 360, top: 115, m: 0.00205, see: 1, hand: [640, 640], over: [[240, 580], [480, 600], [590, 595], [645, 550], [735, 555], [690, 650], [655, 710], [525, 715], [460, 725], [390, 730], [240, 720]] }, thinking: { src: 'assets/chowon_thinking.png', cx: 400, top: 95, m: 0.00205, see: 1, pull: 0.06 } },
+    state: SIDE } };
+const MID = Object.fromEntries(Object.keys(SIDE).map((k) => [k, 'front'])); SHEET.san.mid = SHEET.chowon.mid = MID;
 const ARM = [[284, 440], [324, 432], [384, 412], [422, 376], [422, 318], [544, 318], [529, 400], [500, 434]];
 const SLEEVE = [[480, 446], [459, 454], [460, 484], [440, 493], [414, 492], [394, 486], [388, 540], [350, 660], [284, 625]];
 const CUFF = { general: [[484, 446], [456, 470], [436, 486], [418, 484], [396, 470], [330, 500], [284, 490]], khan: [[492, 446], [472, 462], [446, 486], [430, 492], [408, 476], [330, 506], [284, 490]], shadow: [[484, 446], [456, 464], [430, 476], [404, 478], [330, 500], [284, 490]], ronin: [[486, 446], [466, 456], [440, 468], [412, 482], [392, 490], [330, 500], [284, 490]] };
@@ -16,7 +19,7 @@ const five = (n) => { const P = (k, cx, top, see, o) => ({ src: `assets/${n}_${k
     side: P('side', 284, 71, 1, { hand: [516, 400], z: 2, over: [...ARM, ...(CUFF[n] ?? SLEEVE)], hem: CUFF[n] ? null : [[459, 483], [440, 492], [414, 491], [393, 485]] }) },
   state: { ...SIDE, ...mood }, mid: MID }; };
 for (const n of ['scholar', 'general', 'fan', 'lady', 'ronin', 'shadow', 'khan']) SHEET[n] = five(n);
-export const WHO = { san: '운학', scholar: '백하', general: '태건', fan: '소윤', lady: '연화', ronin: '쿠로', shadow: '묵영', khan: '하르간' };
+export const WHO = { san: '운학', scholar: '백하', general: '태건', fan: '소윤', lady: '연화', ronin: '쿠로', shadow: '묵영', khan: '하르간', chowon: '타르구' };
 export function cast() {
   const want = (new URLSearchParams(location.search).get('who') ?? '').split(','), rest = Object.keys(WHO).filter((n) => !want.includes(n));
   return [null, 0, 1, 2].map((i) => i === null ? null : WHO[want[i]] ? want[i] : rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
